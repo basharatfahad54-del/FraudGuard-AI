@@ -728,8 +728,6 @@ def render_batch_tab(service: Any, features: list[str], threshold: float) -> Non
         st.caption("A `Class` target column was detected; it is ignored for scoring.")
 
     work = df.copy()
-    original_index = work.index
-
     # coerce numeric; non-numeric -> NaN
     for c in features:
         work[c] = pd.to_numeric(work[c], errors="coerce")
@@ -777,7 +775,7 @@ def render_batch_tab(service: Any, features: list[str], threshold: float) -> Non
     # ---- KPIs ------------------------------------------------------------ #
     scored_mask = out["label"].isin([LABEL_LEGITIMATE, LABEL_FRAUDULENT])
     n_scored = int(scored_mask.sum())
-    n_flagged = int((out["predicted_class"] == 1).sum())
+    n_flagged = int(out["predicted_class"].eq(1).fillna(False).sum())
     denom = n_scored if n_scored else (n_total if n_total else 1)
     fraud_rate = (n_flagged / denom) * 100.0
 
@@ -805,7 +803,7 @@ def render_batch_tab(service: Any, features: list[str], threshold: float) -> Non
 
     view = out.copy()
     if flagged_only:
-        view = view[view["predicted_class"] == 1]
+        view = view[view["predicted_class"].eq(1).fillna(False)]
     if risk_sel:
         view = view[view["risk_level"].isin(risk_sel)]
     if label_sel:
@@ -1274,9 +1272,9 @@ def main() -> None:
     render_disclaimer_banner()
 
     tab_single, tab_batch, tab_perf, tab_about = st.tabs([
-        "🔎 Single Transaction",
+        "🔎 Single Transaction Prediction",
         "📥 Batch CSV Scoring",
-        "📊 Model Performance & EDA",
+        "📊 Model Performance & EDA Reports",
         "ℹ️ About & Methodology",
     ])
 
