@@ -1,0 +1,44 @@
+{
+  "figures": [
+    {
+      "figure": "D:\\FraudGuard AI\\reports\\figures\\01_class_counts.png",
+      "title": "Class counts",
+      "interpretation": "The dataset contains 284,315 legitimate and 492 fraudulent transactions (0.173% fraud). This severe class imbalance means accuracy alone is misleading; precision, recall, F1, ROC-AUC, and PR-AUC are required."
+    },
+    {
+      "figure": "D:\\FraudGuard AI\\reports\\figures\\02_class_percentage.png",
+      "title": "Class percentages",
+      "interpretation": "Fraudulent transactions are only 0.173% of the data. Models must be evaluated with imbalance-aware metrics and trained with leakage-safe imbalance handling (class weights or training-fold resampling)."
+    },
+    {
+      "figure": "D:\\FraudGuard AI\\reports\\figures\\03_amount_distribution.png",
+      "title": "Amount distribution",
+      "interpretation": "Amounts are right-skewed (legitimate median=22.00, fraud median=9.25; legitimate mean=88.29, fraud mean=122.21). A log1p view helps visualize skew. Amount scaling/transformation is evaluated during preprocessing; no causal claim is made."
+    },
+    {
+      "figure": "D:\\FraudGuard AI\\reports\\figures\\04_time_distribution.png",
+      "title": "Time distribution",
+      "interpretation": "Time shows the dataset's temporal span and varying transaction density. Because Time is sequential, split strategy must be documented; this project uses a stratified random split for class-balance stability and documents the time-aware alternative as a limitation/future improvement."
+    },
+    {
+      "figure": "D:\\FraudGuard AI\\reports\\figures\\05_feature_distributions_by_class.png",
+      "title": "Selected feature distributions by class",
+      "interpretation": "Several anonymized V-features show different distributions for fraudulent vs legitimate transactions (visible separation in density). These are observed associations in this dataset, not causal explanations."
+    },
+    {
+      "figure": "D:\\FraudGuard AI\\reports\\figures\\06_correlation_heatmap.png",
+      "title": "Correlation heatmap",
+      "interpretation": "Most V-features have low pairwise correlation due to PCA origin. Highest absolute correlations with Class: V17=0.326, V14=0.303, V12=0.261, V10=0.217, V16=0.197. Correlation is not causation and does not capture nonlinear relationships."
+    },
+    {
+      "figure": "D:\\FraudGuard AI\\reports\\figures\\07_amount_boxplot_by_class.png",
+      "title": "Amount boxplot by class",
+      "interpretation": "The log-transformed amount boxplot shows overlap between classes; amount alone is not sufficient for fraud detection. It may still contribute when combined with other features."
+    }
+  ],
+  "class_counts": {
+    "0": 284315,
+    "1": 492
+  },
+  "fraud_rate_pct": 0.172749
+}

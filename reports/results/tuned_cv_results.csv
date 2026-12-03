@@ -1,0 +1,6 @@
+model,best_cv_pr_auc,tuning_time_seconds,clf__solver,clf__class_weight,clf__C,clf__min_samples_split,clf__min_samples_leaf,clf__max_depth,clf__n_estimators,clf__max_iter,clf__loss,clf__subsample,clf__learning_rate,clf__colsample_bytree
+Logistic Regression,0.7381269614000412,8.689663648605347,lbfgs,"{0: 1, 1: 10}",0.1,,,,,,,,,
+Decision Tree,0.7260845682166015,46.37259221076965,,"{0: 1, 1: 10}",,50,20,12,,,,,,
+Random Forest,0.817909536686258,532.0309529304504,,balanced,,2,1,16,100,,,,,
+SVM (LinearSVC),0.7521028897988069,11.76632833480835,,"{0: 1, 1: 10}",10.0,,,,,3000,squared_hinge,,,
+XGBoost,0.8359137611378693,22.606029987335205,,,,,,3,200,,,0.8,0.2,1.0

@@ -1,0 +1,37 @@
+# FraudGuard AI — Streamlit theme
+# Clean dark / modern theme matching FraudGuard AI branding
+# (primary #2E86AB, danger #C73E1D, ok #27AE60, dark navy sidebar #14233a).
+#
+# Streamlit Community Cloud reads `.streamlit/config.toml` from the repo root.
+
+[theme]
+base = "dark"
+
+# FraudGuard AI accent
+primaryColor = "#2E86AB"
+
+# Dark app background (slightly deeper than sidebar)
+backgroundColor = "#0E1117"
+
+# Card / sidebar / secondary background (FraudGuard dark navy)
+secondaryBackgroundColor = "#14233a"
+
+# Body text
+textColor = "#E8EEF7"
+
+# Font (system stack; Streamlit 'sans serif')
+font = "sans serif"
+
+# --- Server / runtime (safe defaults for Community Cloud) --------------
+[server]
+# Community Cloud manages the port; these are safe local defaults.
+headless = true
+maxUploadSize = 200          # MB; batch CSV scoring
+# enableCORS / enableXsrfProtection left at Streamlit's secure defaults.
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showErrorDetails = true
+toolbarMode = "minimal"

@@ -1,0 +1,90 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+.eggs/
+dist/
+build/
+pip-wheel-metadata/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Testing / coverage / caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Logs / temp
+*.log
+logs/
+tmp/
+
+# Data (keep instructions, not raw dataset by default)
+data/*.csv
+data/*.zip
+data/*.parquet
+!data/README.md
+creditcard.csv
+*.csv
+!**/README.md
+
+# Generated artifacts / reports (keep structure)
+backend/artifacts/*
+!backend/artifacts/.gitkeep
+reports/figures/*
+!reports/figures/.gitkeep
+!reports/figures/*.png
+reports/results/*
+!reports/results/.gitkeep
+!reports/results/*.json
+!reports/results/*.csv
+!reports/results/*.md
+
+# Model binaries (large/generated)
+*.joblib
+*.pkl
+*.pickle
+!**/README.md
+
+# ---------------------------------------------------------------------
+# Streamlit Community Cloud deployment:
+# SHIP the trained model + metadata + evaluation reports (read-only inputs
+# for streamlit_app.py). These files are NOT modified by the Streamlit app.
+# Exception ordering matters: these must come LAST so they win over
+# `backend/artifacts/*`, `*.joblib`, `*.json`, etc. above.
+# ---------------------------------------------------------------------
+!backend/artifacts/model_pipeline.joblib
+!backend/artifacts/model_metadata.json
+!backend/artifacts/evaluation_metrics.json
+!backend/artifacts/feature_selection.json

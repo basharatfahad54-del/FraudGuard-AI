@@ -1,0 +1,35 @@
+# FraudGuard AI — Streamlit Community Cloud root requirements
+# =====================================================================
+# Single-file app entry point: `streamlit run streamlit_app.py`
+# Reads the UNCHANGED trained artifacts in backend/artifacts/ and reports/.
+#
+# NOTE: `backend/ml/`, `backend/artifacts/*`, and `reports/` are NOT modified.
+# The ML pipeline is NOT retrained by this app.
+# ---------------------------------------------------------------------
+
+# --- UI / app framework ----------------------------------------------
+streamlit==1.68.0
+plotly==6.1.1            # optional richer charts (app works without it)
+
+# --- Exact ML / inference packages (mirrors backend/requirements.txt) -
+# scikit-learn / xgboost / imbalanced-learn are required to unpickle and
+# run the saved `model_pipeline.joblib`.
+numpy==2.2.5
+pandas==2.2.3
+scikit-learn==1.6.1
+xgboost==3.0.0
+imbalanced-learn==0.13.0
+joblib==1.4.2
+scipy==1.15.2
+
+# --- Validation (reuses backend.app.schemas.transaction) -------------
+pydantic==2.11.3
+
+# --- Visualization (reports + optional rendering) --------------------
+matplotlib==3.10.1
+seaborn==0.13.2
+
+# NOTE: the Streamlit app reads `app.services.model_service` +
+# `app.schemas.transaction` from backend/ for clean reuse; no FastAPI server
+# is required. `fastapi`/`uvicorn` are only needed for the original React API
+# and are intentionally omitted here.

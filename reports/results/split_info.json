@@ -1,0 +1,26 @@
+{
+  "strategy": "stratified_random",
+  "random_state": 42,
+  "duplicates_removed_before_split": 1081,
+  "rationale": "Stratified random split preserves rare fraud class in train/val/test. Time-aware split was considered because Time is sequential; stratified split chosen for stable class representation. Limitation: temporal drift is not evaluated.",
+  "sizes": {
+    "total_after_dedup": 283726,
+    "train": 170235,
+    "val": 56745,
+    "test": 56746
+  },
+  "class_counts": {
+    "train": {
+      "0": 169951,
+      "1": 284
+    },
+    "val": {
+      "0": 56651,
+      "1": 94
+    },
+    "test": {
+      "0": 56651,
+      "1": 95
+    }
+  }
+}

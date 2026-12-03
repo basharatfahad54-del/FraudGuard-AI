@@ -1,0 +1,83 @@
+{
+  "model_name": "Random Forest",
+  "model_version": "1.0.0",
+  "trained_at": "2026-12-03T07:26:08.569744+00:00",
+  "random_state": 42,
+  "target_col": "Class",
+  "target_mapping": {
+    "0": "legitimate",
+    "1": "fraudulent"
+  },
+  "feature_names": [
+    "Time",
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V14",
+    "V15",
+    "V16",
+    "V17",
+    "V18",
+    "V19",
+    "V20",
+    "V21",
+    "V22",
+    "V23",
+    "V24",
+    "V25",
+    "V26",
+    "V27",
+    "V28",
+    "Amount"
+  ],
+  "n_features": 30,
+  "split_strategy": {
+    "strategy": "stratified_random",
+    "random_state": 42,
+    "duplicates_removed_before_split": 1081,
+    "rationale": "Stratified random split preserves rare fraud class in train/val/test. Time-aware split was considered because Time is sequential; stratified split chosen for stable class representation. Limitation: temporal drift is not evaluated.",
+    "sizes": {
+      "total_after_dedup": 283726,
+      "train": 170235,
+      "val": 56745,
+      "test": 56746
+    },
+    "class_counts": {
+      "train": {
+        "0": 169951,
+        "1": 284
+      },
+      "val": {
+        "0": 56651,
+        "1": 94
+      },
+      "test": {
+        "0": 56651,
+        "1": 95
+      }
+    }
+  },
+  "scoring": "average_precision",
+  "threshold_analysis_validation_only": {
+    "threshold": 0.41995071046813714,
+    "val_precision": 0.9186046511627907,
+    "val_recall": 0.8404255319148937,
+    "val_f1": 0.8777777777772788
+  },
+  "selected_threshold": 0.5,
+  "notes": [
+    "Threshold analysis performed on validation set only; test set untouched.",
+    "SVM implemented as LinearSVC for computational feasibility on 284k rows; decision_function used for score-based metrics.",
+    "No real cardholder data used."
+  ]
+}
