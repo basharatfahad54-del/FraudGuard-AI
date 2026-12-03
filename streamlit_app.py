@@ -490,9 +490,10 @@ def inject_css() -> None:
 
 
 def render_disclaimer_banner() -> None:
+    notice_plain = ACADEMIC_PROTOTYPE_NOTICE.replace("**", "")
     st.markdown(
         f"<div class='fg-banner'>🛡️ <strong>{PROTOTYPE_BANNER}</strong><br>"
-        f"<span style='font-size:.85rem;'>{ACADEMIC_PROTOTYPE_NOTICE}</span></div>",
+        f"<span style='font-size:.85rem;'>{notice_plain}</span></div>",
         unsafe_allow_html=True,
     )
 
@@ -621,9 +622,6 @@ def render_single_transaction_tab(service: Any, features: list[str], threshold: 
     label = _label(predicted)
 
     st.markdown("### Prediction Result")
-    result_css = "fg-result-fraud" if predicted == 1 else "fg-result-legit"
-    st.markdown(f"<div class='fg-card {result_css}'>", unsafe_allow_html=True)
-
     top = st.columns([1, 1, 1])
     if probability is not None and _is_finite(probability):
         top[0].metric("Fraud probability", f"{float(probability):.2%}",
@@ -661,7 +659,6 @@ def render_single_transaction_tab(service: Any, features: list[str], threshold: 
         f"v{getattr(service, 'model_version', 'unknown')} · threshold {thr}"
     )
     st.warning(PREDICTION_DISCLAIMER)
-    st.markdown("</div>", unsafe_allow_html=True)
 
 
 def _risk_tone(risk: str) -> str:
