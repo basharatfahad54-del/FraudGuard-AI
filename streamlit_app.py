@@ -68,6 +68,102 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 # --------------------------------------------------------------------------- #
+# Deployment self-heal: ensure inference dependencies exist.
+# --------------------------------------------------------------------------- #
+# If Streamlit Community Cloud does not detect the root ``requirements.txt`` it
+# starts the app in its *base* environment (only ``streamlit`` + its own
+# dependencies such as numpy/pandas). ``joblib``/``scikit-learn``/``scipy`` are
+# then missing and the saved pipeline cannot be unpickled. The saved artifact is
+# a scikit-learn ``RandomForest`` + ``RobustScaler`` pipeline, so only these
+# packages (NOT xgboost / imbalanced-learn) are required for inference.
+_INFERENCE_DEP_PINS = (
+    "scikit-learn==1.6.1",
+    "scipy==1.15.2",
+    "joblib==1.4.2",
+    "threadpoolctl>=3.1.0",
+)
+_INFERENCE_MODULES = ("sklearn", "scipy", "joblib", "threadpoolctl")
+
+
+def _missing_inference_modules() -> list[str]:
+    import importlib.util
+
+    return [m for m in _INFERENCE_MODULES if importlib.util.find_spec(m) is None]
+
+
+def _pip_install(packages: list[str], freeze_numpy_pandas: bool) -> bool:
+    """Best-effort install into the running app environment (pip, then uv)."""
+    import shutil
+    import subprocess
+    from importlib.metadata import PackageNotFoundError, version
+
+    targets: list[str] = []
+    if freeze_numpy_pandas:
+        # Keep the already-imported numpy/pandas versions untouched (scipy 1.15
+        # requires numpy<2.5, so let the resolver match installed versions).
+        for name in ("numpy", "pandas"):
+            try:
+                targets.append(f"{name}=={version(name)}")
+            except PackageNotFoundError:
+                pass
+        extra: list[str] = []
+    else:
+        extra = ["--no-deps"]
+    targets.extend(packages)
+
+    commands = [[
+        sys.executable, "-m", "pip", "install",
+        "--no-input", "--disable-pip-version-check", *extra, *targets,
+    ]]
+    uv = shutil.which("uv")
+    if uv:  # Community Cloud may build the venv with uv (no pip module)
+        commands.append([uv, "pip", "install", "--python", sys.executable, *extra, *targets])
+
+    for cmd in commands:
+        try:
+            if subprocess.run(cmd, capture_output=True, text=True, timeout=1800).returncode == 0:
+                return True
+        except Exception:  # noqa: BLE001
+            continue
+    return False
+
+
+def ensure_inference_dependencies() -> None:
+    """Install missing ML packages once when Cloud skipped ``requirements.txt``."""
+    missing = _missing_inference_modules()
+    if not missing or st.session_state.get("_dep_bootstrap_failed"):
+        return
+
+    st.info(
+        "Missing model package(s): **" + ", ".join(missing) + "** — installing the "
+        "pinned inference stack now (one-time, first load). This can take a minute."
+    )
+    with st.spinner("Installing scikit-learn / scipy / joblib…"):
+        ok = _pip_install(list(_INFERENCE_DEP_PINS), freeze_numpy_pandas=True)
+        if not ok:
+            ok = _pip_install(list(_INFERENCE_DEP_PINS), freeze_numpy_pandas=False)
+
+        import importlib
+
+        importlib.invalidate_caches()
+        still_missing = _missing_inference_modules()
+
+    if still_missing:
+        st.session_state["_dep_bootstrap_failed"] = True
+        st.error(
+            "Could not install the ML stack automatically: **"
+            + ", ".join(still_missing)
+            + "**.\n\n"
+            "**Fix:** commit `requirements.txt` to the repository root (next to "
+            "`streamlit_app.py`), then in Streamlit Cloud open **Manage app → Reboot**. "
+            "Cloud will install `scikit-learn==1.6.1`, `joblib`, and `scipy`."
+        )
+        st.stop()
+
+    st.success("Model dependencies installed.")
+
+
+# --------------------------------------------------------------------------- #
 # Reuse inference / validation helpers from backend/app (clean reuse).
 # --------------------------------------------------------------------------- #
 try:  # pragma: no cover - import wiring
@@ -313,6 +409,17 @@ def _build_model_service() -> Any:
     interface (``predict`` / ``feature_names`` / ``threshold`` / ``metadata`` /
     ``metrics`` / ``model_name`` / ``model_version``).
     """
+    # The module-level import may have failed before dependencies were
+    # self-installed; retry now that they are available.
+    global ModelService
+    if ModelService is None:
+        try:  # pragma: no cover - import wiring
+            from app.services.model_service import ModelService as _ModelService
+
+            ModelService = _ModelService
+        except Exception:  # noqa: BLE001
+            ModelService = None
+
     pipeline = load_pipeline()
     metadata = load_metadata()
     metrics = load_metrics()
@@ -1246,9 +1353,22 @@ def main() -> None:
     )
     inject_css()
 
+    # Ensure ML inference dependencies are present before loading the artifact.
+    # (No-op when Cloud installed requirements.txt successfully.)
+    ensure_inference_dependencies()
+
     # load cached model service (pipeline + metadata + metrics)
     try:
         service = get_model_service()
+    except ImportError as exc:  # noqa: BLE001 - missing Python package
+        st.error(
+            "Failed to load the model because a Python dependency is missing.\n\n"
+            f"`{type(exc).__name__}: {exc}`\n\n"
+            "Commit `requirements.txt` to the repository root (next to "
+            "`streamlit_app.py`) and click **Manage app → Reboot** in Streamlit Cloud."
+        )
+        st.stop()
+        return
     except Exception as exc:  # noqa: BLE001
         st.error(
             "Failed to load model artifacts.\n\n"

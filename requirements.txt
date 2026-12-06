@@ -1,33 +1,30 @@
-# FraudGuard AI — Streamlit Community Cloud root requirements
+# FraudGuard AI - Streamlit Community Cloud root requirements
 # =====================================================================
-# Single-file app entry point: `streamlit run streamlit_app.py`
-# Reads the UNCHANGED trained artifacts in backend/artifacts/ and reports/.
+# Entry point: `streamlit run streamlit_app.py`
+# Reads the trained artifacts in backend/artifacts/ and the reports/ folder.
 #
-# NOTE: `backend/ml/`, `backend/artifacts/*`, and `reports/` are NOT modified.
-# The ML pipeline is NOT retrained by this app.
+# This file must live at the REPOSITORY ROOT (next to streamlit_app.py).
+# If Community Cloud does not find it, the app runs with only Streamlit's
+# base environment (no joblib / scikit-learn) and fails to load the model.
 # ---------------------------------------------------------------------
 
 # --- UI / app framework ----------------------------------------------
 streamlit==1.68.0
-plotly==6.1.1            # optional richer charts (app works without it)
 
-# --- Exact ML / inference packages (mirrors backend/requirements.txt) -
-# scikit-learn / xgboost / imbalanced-learn are required to unpickle and
-# run the saved `model_pipeline.joblib`.
+# --- Exact inference packages (needed to unpickle + run the model) ----
+# The shipped `model_pipeline.joblib` is a scikit-learn RandomForest +
+# RobustScaler pipeline. It needs only scikit-learn / scipy / joblib.
+# XGBoost, imbalanced-learn, matplotlib and seaborn are TRAINING-ONLY and
+# intentionally not required by the Streamlit runtime.
 numpy==2.2.5
 pandas==2.2.3
 scikit-learn==1.6.1
-xgboost==3.0.0
-imbalanced-learn==0.13.0
-joblib==1.4.2
 scipy==1.15.2
+joblib==1.4.2
+threadpoolctl>=3.1.0
 
 # --- Validation (reuses backend.app.schemas.transaction) -------------
 pydantic==2.11.3
-
-# --- Visualization (reports + optional rendering) --------------------
-matplotlib==3.10.1
-seaborn==0.13.2
 
 # NOTE: the Streamlit app reads `app.services.model_service` +
 # `app.schemas.transaction` from backend/ for clean reuse; no FastAPI server
