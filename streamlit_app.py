@@ -1300,7 +1300,9 @@ def main() -> None:
             "it at runtime would exceed the free tier's memory limit.\n\n"
             "If it still fails, confirm the app is connected to "
             "`basharatfahad54-del/FraudGuard-AI`, branch `main`, main file "
-            "`streamlit_app.py`, then reboot."
+            "`streamlit_app.py`, and Python **3.13** in Advanced settings, then reboot.\n\n"
+            f"Diagnostics: Python `{sys.version.split()[0]}` at `{sys.executable}`. "
+            "Check **Manage app → Logs** for a requirements build error."
         )
         st.stop()
 

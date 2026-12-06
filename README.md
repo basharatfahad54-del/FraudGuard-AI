@@ -148,6 +148,25 @@ Then open `http://localhost:8501`. The app has four tabs: **Single Transaction**
    python -c "import streamlit_app; s=streamlit_app.get_model_service(); print(s.model_name, s.threshold); print(s.predict({f:(0.0) for f in s.feature_names}))"
    ```
 
+### Troubleshooting: "missing required model packages: sklearn, scipy, joblib"
+
+That message comes from `streamlit_app.py:missing_inference_modules()` and means the **build**
+environment did not have the inference packages installed. The app deliberately never
+`pip install`s at runtime (that exceeds the free-tier memory limit), so fix the build:
+
+1. Confirm **root** `requirements.txt` exists next to `streamlit_app.py` and contains
+   `scikit-learn`, `scipy`, and `joblib` (the import name is `sklearn`, the package is
+   `scikit-learn`).
+2. In **Manage app → Settings → Python version**, select **3.13**, and confirm
+   repo/branch/main file are `basharatfahad54-del/FraudGuard-AI` / `main` / `streamlit_app.py`.
+3. Click **Manage app → Reboot**. Wait for the rebuild and check **Manage app → Logs** for
+   any pip/uv build error before the app starts.
+4. If the logs show an install failure, the pins and the selected Python version disagree.
+   The exact stack in `requirements.txt` (`scikit-learn==1.6.1`, `scipy==1.15.2`,
+   `numpy==2.2.5`, `pandas==2.2.3`, `joblib==1.4.2`) supports CPython 3.10-3.13. The
+   artifact was serialized with **scikit-learn 1.6.1**; do not change that pin without
+   retraining.
+
 ## Phase 1 — ML Reproduction
 
 Run from `backend/` with the venv activated:

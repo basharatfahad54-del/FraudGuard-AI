@@ -1,21 +1,25 @@
 # FraudGuard AI - Streamlit Community Cloud root requirements
 # =====================================================================
 # Entry point: `streamlit run streamlit_app.py`
-# Reads the trained artifacts in backend/artifacts/ and the reports/ folder.
+# This file MUST live at the repository root, next to `streamlit_app.py`.
 #
-# This file must live at the REPOSITORY ROOT (next to streamlit_app.py).
-# If Community Cloud does not find it, the app runs with only Streamlit's
-# base environment (no joblib / scikit-learn) and fails to load the model.
+# The Python import name is `sklearn`, but the package that must be
+# installed is `scikit-learn`. Installing `sklearn` from PyPI is NOT
+# correct (it is a deprecated shim) - always install `scikit-learn`.
+#
+# All packages are installed during Streamlit Cloud's BUILD step.
+# The app never pip-installs anything at runtime.
 # ---------------------------------------------------------------------
 
 # --- UI / app framework ----------------------------------------------
+# Requires Python >= 3.11. Community Cloud: set Python 3.13 in
+# "Advanced settings" when deploying.
 streamlit==1.68.0
 
-# --- Exact inference packages (needed to unpickle + run the model) ----
-# The shipped `model_pipeline.joblib` is a scikit-learn RandomForest +
-# RobustScaler pipeline. It needs only scikit-learn / scipy / joblib.
-# XGBoost, imbalanced-learn, matplotlib and seaborn are TRAINING-ONLY and
-# intentionally not required by the Streamlit runtime.
+# --- Inference stack (matches the pickled artifact) ------------------
+# backend/artifacts/model_pipeline.joblib was serialized with
+# scikit-learn 1.6.1 (verified from the artifact's `_sklearn_version`
+# marker). Keep these pins so unpickling stays compatible.
 numpy==2.2.5
 pandas==2.2.3
 scikit-learn==1.6.1
@@ -26,7 +30,14 @@ threadpoolctl>=3.1.0
 # --- Validation (reuses backend.app.schemas.transaction) -------------
 pydantic==2.11.3
 
-# NOTE: the Streamlit app reads `app.services.model_service` +
-# `app.schemas.transaction` from backend/ for clean reuse; no FastAPI server
-# is required. `fastapi`/`uvicorn` are only needed for the original React API
-# and are intentionally omitted here.
+# --- Report / chart libraries ---------------------------------------
+# NOT imported by the running Streamlit app (it renders the saved PNGs
+# and JSON in reports/), but kept so the report-generation tooling and
+# any optional charts work in the same environment.
+matplotlib==3.10.1
+seaborn==0.13.2
+plotly==6.1.1
+
+# NOTE: xgboost / imbalanced-learn / jupyter / pytest / fastapi are
+# TRAINING/DEV ONLY. The shipped artifact is a scikit-learn RandomForest
+# + RobustScaler Pipeline, so the Streamlit runtime does not need them.
