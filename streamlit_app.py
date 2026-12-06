@@ -68,99 +68,33 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 # --------------------------------------------------------------------------- #
-# Deployment self-heal: ensure inference dependencies exist.
+# Deployment check: ensure inference dependencies are available.
 # --------------------------------------------------------------------------- #
-# If Streamlit Community Cloud does not detect the root ``requirements.txt`` it
-# starts the app in its *base* environment (only ``streamlit`` + its own
-# dependencies such as numpy/pandas). ``joblib``/``scikit-learn``/``scipy`` are
-# then missing and the saved pipeline cannot be unpickled. The saved artifact is
-# a scikit-learn ``RandomForest`` + ``RobustScaler`` pipeline, so only these
-# packages (NOT xgboost / imbalanced-learn) are required for inference.
-_INFERENCE_DEP_PINS = (
-    "scikit-learn==1.6.1",
-    "scipy==1.15.2",
-    "joblib==1.4.2",
-    "threadpoolctl>=3.1.0",
-)
-_INFERENCE_MODULES = ("sklearn", "scipy", "joblib", "threadpoolctl")
+# If Streamlit Community Cloud does not install the root ``requirements.txt``
+# the app starts with only Streamlit's base environment and cannot unpickle the
+# saved pipeline (missing joblib / scikit-learn / scipy). We intentionally do
+# NOT pip-install at runtime: downloading/installing scikit-learn + scipy inside
+# the running app spikes memory and pushes the free tier over its 1 GB limit.
+# Instead we surface a clear message so a Cloud **Reboot** installs packages
+# from ``requirements.txt`` in the build environment.
+_INFERENCE_MODULES = ("sklearn", "scipy", "joblib")
 
 
-def _missing_inference_modules() -> list[str]:
+def missing_inference_modules() -> list[str]:
+    """Return the required inference modules that are not importable."""
     import importlib.util
 
     return [m for m in _INFERENCE_MODULES if importlib.util.find_spec(m) is None]
 
 
-def _pip_install(packages: list[str], freeze_numpy_pandas: bool) -> bool:
-    """Best-effort install into the running app environment (pip, then uv)."""
-    import shutil
-    import subprocess
-    from importlib.metadata import PackageNotFoundError, version
+def limit_blas_threads() -> None:
+    """Cap BLAS/OpenMP threads to keep memory low on small Cloud instances."""
+    try:
+        from threadpoolctl import threadpool_limits
 
-    targets: list[str] = []
-    if freeze_numpy_pandas:
-        # Keep the already-imported numpy/pandas versions untouched (scipy 1.15
-        # requires numpy<2.5, so let the resolver match installed versions).
-        for name in ("numpy", "pandas"):
-            try:
-                targets.append(f"{name}=={version(name)}")
-            except PackageNotFoundError:
-                pass
-        extra: list[str] = []
-    else:
-        extra = ["--no-deps"]
-    targets.extend(packages)
-
-    commands = [[
-        sys.executable, "-m", "pip", "install",
-        "--no-input", "--disable-pip-version-check", *extra, *targets,
-    ]]
-    uv = shutil.which("uv")
-    if uv:  # Community Cloud may build the venv with uv (no pip module)
-        commands.append([uv, "pip", "install", "--python", sys.executable, *extra, *targets])
-
-    for cmd in commands:
-        try:
-            if subprocess.run(cmd, capture_output=True, text=True, timeout=1800).returncode == 0:
-                return True
-        except Exception:  # noqa: BLE001
-            continue
-    return False
-
-
-def ensure_inference_dependencies() -> None:
-    """Install missing ML packages once when Cloud skipped ``requirements.txt``."""
-    missing = _missing_inference_modules()
-    if not missing or st.session_state.get("_dep_bootstrap_failed"):
-        return
-
-    st.info(
-        "Missing model package(s): **" + ", ".join(missing) + "** — installing the "
-        "pinned inference stack now (one-time, first load). This can take a minute."
-    )
-    with st.spinner("Installing scikit-learn / scipy / joblib…"):
-        ok = _pip_install(list(_INFERENCE_DEP_PINS), freeze_numpy_pandas=True)
-        if not ok:
-            ok = _pip_install(list(_INFERENCE_DEP_PINS), freeze_numpy_pandas=False)
-
-        import importlib
-
-        importlib.invalidate_caches()
-        still_missing = _missing_inference_modules()
-
-    if still_missing:
-        st.session_state["_dep_bootstrap_failed"] = True
-        st.error(
-            "Could not install the ML stack automatically: **"
-            + ", ".join(still_missing)
-            + "**.\n\n"
-            "**Fix:** commit `requirements.txt` to the repository root (next to "
-            "`streamlit_app.py`), then in Streamlit Cloud open **Manage app → Reboot**. "
-            "Cloud will install `scikit-learn==1.6.1`, `joblib`, and `scipy`."
-        )
-        st.stop()
-
-    st.success("Model dependencies installed.")
+        threadpool_limits(limits=1)
+    except Exception:  # noqa: BLE001 - purely an optimization
+        pass
 
 
 # --------------------------------------------------------------------------- #
@@ -1354,8 +1288,24 @@ def main() -> None:
     inject_css()
 
     # Ensure ML inference dependencies are present before loading the artifact.
-    # (No-op when Cloud installed requirements.txt successfully.)
-    ensure_inference_dependencies()
+    missing_deps = missing_inference_modules()
+    if missing_deps:
+        st.error(
+            "This app is missing required model packages: **"
+            + ", ".join(missing_deps)
+            + "**.\n\n"
+            "Streamlit Cloud is running the app without installing `requirements.txt`. "
+            "Open **Manage app → Reboot** so the environment is rebuilt with "
+            "`scikit-learn`, `scipy`, and `joblib`. This is a build-time install; doing "
+            "it at runtime would exceed the free tier's memory limit.\n\n"
+            "If it still fails, confirm the app is connected to "
+            "`basharatfahad54-del/FraudGuard-AI`, branch `main`, main file "
+            "`streamlit_app.py`, then reboot."
+        )
+        st.stop()
+
+    # Keep BLAS/OpenMP thread pools small to stay within the memory limit.
+    limit_blas_threads()
 
     # load cached model service (pipeline + metadata + metrics)
     try:
