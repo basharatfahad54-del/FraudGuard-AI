@@ -8,11 +8,10 @@
   TransactionFeatures,
 } from '../types/api'
 
-const DEFAULT_API_BASE = 'http://localhost:8000'
-
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE
-).replace(/\/$/, '')
+// Same-origin by default (Vercel: frontend + /api on one domain).
+// For local split-dev, set VITE_API_BASE_URL=http://localhost:8000 or use the Vite /api proxy.
+const envBase = (import.meta.env.VITE_API_BASE_URL ?? '').trim()
+export const API_BASE_URL = envBase.replace(/\/$/, '')
 
 export class ApiError extends Error {
   status: number
@@ -33,7 +32,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...init,
     })
   } catch (err) {
-    throw new ApiError(`Cannot reach API at ${API_BASE_URL}. Is the backend running?`, 0, err)
+    const target = API_BASE_URL || 'the same origin'
+    throw new ApiError(`Cannot reach API at ${target}. Is the backend running?`, 0, err)
   }
   let body: unknown = null
   const text = await response.text()

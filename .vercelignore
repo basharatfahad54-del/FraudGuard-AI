@@ -1,0 +1,42 @@
+# Exclude non-production files from Vercel deployment upload
+.git
+.devcontainer
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.venv
+venv
+env
+
+# Not needed for Vercel runtime/build
+data/
+docs/
+notebooks/
+reports/
+backend/tests/
+backend/data/
+backend/notebooks/
+backend/venv/
+backend/.pytest_cache/
+backend/.ruff_cache/
+
+# Local/frontend build artifacts
+frontend/node_modules/
+frontend/dist/
+
+# Streamlit-only / legacy deployment files (not used by Vercel)
+.streamlit/
+streamlit_app.py
+Dockerfile
+render.yaml
+app.py
+runtime.txt
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.log

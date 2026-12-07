@@ -25,6 +25,9 @@ def _get_service(request: Request):
     if service is None:
         raise HTTPException(status_code=503, detail="Model service is not available")
     if not service.loaded:
+        # Lazy-load fallback for serverless cold starts where lifespan was skipped.
+        service.load()
+    if not service.loaded:
         raise HTTPException(status_code=503, detail=service.load_error or "Model is not loaded")
     return service
 

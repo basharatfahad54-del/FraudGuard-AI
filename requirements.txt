@@ -1,45 +1,17 @@
-# FraudGuard AI - Streamlit Community Cloud root requirements
-# =====================================================================
-# Entry point: `streamlit run streamlit_app.py`
-# This file MUST live at the repository root, next to `streamlit_app.py`.
-#
-# The Python import name is `sklearn`, but the package that must be
-# installed is `scikit-learn`. Installing `sklearn` from PyPI is NOT
-# correct (it is a deprecated shim) - always install `scikit-learn`.
-#
-# All packages are installed during Streamlit Cloud's BUILD step.
-# The app never pip-installs anything at runtime.
-# ---------------------------------------------------------------------
+# Minimal production dependencies for Vercel Hobby Python Function.
+# Only packages required for FastAPI inference with the saved sklearn artifact.
+# Training/dev dependencies intentionally excluded (xgboost, imbalanced-learn,
+# matplotlib, seaborn, jupyter, pytest, ruff, streamlit).
 
-# --- UI / app framework ----------------------------------------------
-# Requires Python >= 3.11. Community Cloud: select Python 3.13 in
-# "Advanced settings"; Python runtime version cannot be set in this file.
-streamlit==1.68.0
+fastapi==0.115.12
+pydantic==2.11.3
+pydantic-settings==2.9.1
+python-dotenv==1.1.0
 
-# --- Inference stack (matches the pickled artifact) ------------------
-# backend/artifacts/model_pipeline.joblib was serialized with
-# scikit-learn 1.6.1. Keep these pins so unpickling stays compatible.
+# ML inference (must match artifact: scikit-learn 1.6.1 / sklearn 1.6.1)
 numpy==2.2.5
 pandas==2.2.3
 scikit-learn==1.6.1
 scipy==1.15.2
 joblib==1.4.2
 threadpoolctl>=3.1.0
-
-# --- Validation (reuses backend.app.schemas.transaction) -------------
-pydantic==2.11.3
-pydantic-settings==2.9.1
-python-dotenv==1.1.0
-
-# --- Optional API hosting (for HF Gradio Space / Render / Railway) ---
-# Keeps Streamlit Cloud working while allowing the same repo to host the
-# FastAPI backend (mounted by root app.py for free Hugging Face Gradio Spaces).
-fastapi==0.115.12
-uvicorn==0.34.2
-python-multipart==0.0.20
-
-# NOTE: The Streamlit app renders saved PNG/CSV/JSON/Markdown reports;
-# it does not require matplotlib, seaborn, plotly, xgboost,
-# imbalanced-learn, jupyter, or pytest at runtime. Those remain
-# training/dev-only. The shipped artifact is a scikit-learn RandomForest
-# + RobustScaler Pipeline. Package `scikit-learn` provides import `sklearn`.

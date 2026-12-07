@@ -30,6 +30,8 @@ class ModelService:
         self.load_error: str | None = None
 
     def load(self) -> None:
+        if self.loaded and self.pipeline is not None:
+            return
         try:
             if not self.artifact_path.exists():
                 raise FileNotFoundError(f"Model artifact not found: {self.artifact_path}")
