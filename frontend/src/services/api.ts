@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   BatchPredictionResponse,
   EvaluationMetrics,
   FeatureImportanceResponse,
@@ -47,7 +47,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const message =
       typeof detail === 'string'
         ? detail
-        : `API error ${response.status}`
+        : Array.isArray(detail)
+          ? detail.map((d) => {
+              const item = d as { loc?: unknown[]; msg?: string }
+              const loc = Array.isArray(item.loc) ? item.loc.join('.') : ''
+              return loc ? `${loc}: ${item.msg ?? 'invalid'}` : (item.msg ?? 'invalid')
+            }).join('; ')
+          : `API error ${response.status}`
     throw new ApiError(message, response.status, detail)
   }
   return body as T

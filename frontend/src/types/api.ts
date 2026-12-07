@@ -72,7 +72,11 @@ export interface EvaluationMetrics {
   [key: string]: unknown
 }
 
-export interface FeatureImportanceItem { feature: string; importance: number }
+export interface FeatureImportanceItem {
+  feature: string
+  importance: number
+}
+
 export interface FeatureImportanceResponse {
   available: boolean
   method: string
@@ -82,3 +86,18 @@ export interface FeatureImportanceResponse {
 
 export type TransactionFeatures = Record<string, number>
 
+export interface PredictionHistoryItem {
+  id: string
+  timestamp: string
+  source: 'single' | 'batch'
+  scenario?: string
+  amount: number
+  time: number
+  predicted_class: 0 | 1
+  label: ClassLabel
+  probability: number | null
+  threshold: number
+  riskTier: 'Low' | 'Medium' | 'High'
+  model_name: string
+  model_version: string
+}
