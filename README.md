@@ -134,13 +134,17 @@ Then open `http://localhost:8501`. The app has four tabs: **Single Transaction**
 2. **Push** `streamlit_app.py`, root `requirements.txt`, `.streamlit/config.toml`, `backend/`, `reports/` to GitHub. Keep `backend/ml/`, `backend/artifacts/`, `reports/` intact.
 
 3. **Deploy** at [https://share.streamlit.io](https://share.streamlit.io):
-   - Repository: your FraudGuard AI repo
+   - Repository: `basharatfahad54-del/FraudGuard-AI`
    - Branch: `main`
    - **Main file path:** `streamlit_app.py`
-   - Python version: 3.13 (recommended)
-   - Requirements file: root `requirements.txt` (auto-detected)
+   - **Python version:** **3.13** (not Python 3.14)
+   - Requirements file: repository-root `requirements.txt` (auto-detected; no separate setting is required)
+   - Click **Advanced settings**, select **Python 3.13**, and click **Save**.
+   - Click **Deploy** (or **Reboot** an already deployed app after pushing dependency changes).
 
    Streamlit Cloud installs `requirements.txt`, reads `.streamlit/config.toml`, and runs `streamlit run streamlit_app.py`. No secrets are required for the prototype. The original FastAPI service is not started.
+
+   **Python-version note:** Python runtime version cannot be selected in `.streamlit/config.toml`; it is a Streamlit Community Cloud **Advanced settings** choice. Streamlit's [Upgrade Python](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/upgrade-python) documentation says Python cannot be changed in place on an already deployed app. For an app already deployed on Python 3.14, use **Manage app → Advanced settings** if Python 3.13 is offered; otherwise **delete and redeploy** the same repository/branch/entrypoint, preserving the custom subdomain, and choose **Python 3.13** in **Advanced settings**. Rebooting alone cannot upgrade Python if the runtime was created with 3.14.
 
 4. **Sanity check** (also runnable locally):
 
@@ -148,24 +152,35 @@ Then open `http://localhost:8501`. The app has four tabs: **Single Transaction**
    python -c "import streamlit_app; s=streamlit_app.get_model_service(); print(s.model_name, s.threshold); print(s.predict({f:(0.0) for f in s.feature_names}))"
    ```
 
-### Troubleshooting: "missing required model packages: sklearn, scipy, joblib"
+### Troubleshooting: "missing required model packages"
 
-That message comes from `streamlit_app.py:missing_inference_modules()` and means the **build**
-environment did not have the inference packages installed. The app deliberately never
-`pip install`s at runtime (that exceeds the free-tier memory limit), so fix the build:
+That message comes from `streamlit_app.py:missing_inference_modules()`. The app checks
+imports `sklearn`, `scipy`, and `joblib`; it never installs packages at runtime. Fix the
+Cloud build environment:
 
-1. Confirm **root** `requirements.txt` exists next to `streamlit_app.py` and contains
-   `scikit-learn`, `scipy`, and `joblib` (the import name is `sklearn`, the package is
-   `scikit-learn`).
-2. In **Manage app → Settings → Python version**, select **3.13**, and confirm
-   repo/branch/main file are `basharatfahad54-del/FraudGuard-AI` / `main` / `streamlit_app.py`.
-3. Click **Manage app → Reboot**. Wait for the rebuild and check **Manage app → Logs** for
-   any pip/uv build error before the app starts.
-4. If the logs show an install failure, the pins and the selected Python version disagree.
-   The exact stack in `requirements.txt` (`scikit-learn==1.6.1`, `scipy==1.15.2`,
-   `numpy==2.2.5`, `pandas==2.2.3`, `joblib==1.4.2`) supports CPython 3.10-3.13. The
-   artifact was serialized with **scikit-learn 1.6.1**; do not change that pin without
-   retraining.
+1. Confirm **root** `requirements.txt` exists next to `streamlit_app.py` and is pushed to
+   `basharatfahad54-del/FraudGuard-AI`, branch `main`. It contains `scikit-learn`, `scipy`,
+   and `joblib`. The import name is `sklearn`; the correct PyPI package name is
+   **`scikit-learn`**, not `sklearn`.
+2. Confirm there is no other dependency file taking precedence. Keep `requirements.txt`
+   at the repository root next to `streamlit_app.py`. Do not point Cloud at
+   `backend/requirements.txt`.
+3. Confirm **Manage app** repo/branch/main file are
+   `basharatfahad54-del/FraudGuard-AI` / `main` / `streamlit_app.py`.
+4. Open **Advanced settings**, select **Python 3.13**, and save. If the app is already
+   deployed on Python 3.14 and Python cannot be changed in place, redeploy with Python
+   3.13 as described above. The pinned scientific packages support CPython 3.10-3.13,
+   not Python 3.14.
+5. Click **Manage app → Reboot** or trigger a fresh build. Wait for the rebuild and check
+   **Manage app → Logs** for any pip/uv build error before the app starts.
+6. If the logs show an install failure, check the pins against Python 3.13. The exact
+   stack in `requirements.txt` (`scikit-learn==1.6.1`, `scipy==1.15.2`,
+   `numpy==2.2.5`, `pandas==2.2.3`, `joblib==1.4.2`) is compatible. The artifact was
+   serialized with **scikit-learn 1.6.1**; do not change that pin without retraining.
+7. Confirm diagnostics report **Python 3.13**, not Python 3.14. Required model artifacts
+   include `backend/artifacts/model_pipeline.joblib`, `model_metadata.json`,
+   `evaluation_metrics.json`, `feature_selection.json`; reports are read from
+   `reports/figures/` and `reports/results/`.
 
 ## Phase 1 — ML Reproduction
 

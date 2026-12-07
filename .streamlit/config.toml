@@ -3,6 +3,12 @@
 # (primary #2E86AB, danger #C73E1D, ok #27AE60, dark navy sidebar #14233a).
 #
 # Streamlit Community Cloud reads `.streamlit/config.toml` from the repo root.
+#
+# Python runtime version is NOT configured here. On Streamlit Community Cloud,
+# choose Python 3.13 in Deploy / Manage app -> Advanced settings. Python cannot
+# be changed in place on an already deployed app; redeploy with Python 3.13 if
+# Advanced settings does not offer an in-place change. Keep `requirements.txt`
+# at the repository root next to `streamlit_app.py`.
 
 [theme]
 base = "dark"

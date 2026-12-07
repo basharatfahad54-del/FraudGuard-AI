@@ -79,12 +79,36 @@ if str(BACKEND_DIR) not in sys.path:
 # from ``requirements.txt`` in the build environment.
 _INFERENCE_MODULES = ("sklearn", "scipy", "joblib")
 
+# PyPI distribution names are intentionally separate from Python import names.
+# In particular, `scikit-learn` provides the `sklearn` import; `sklearn` itself
+# is not the correct package to install. `scipy` and `joblib` are top-level
+# imports and also name their PyPI distributions.
+_INFERENCE_PACKAGES = {
+    "sklearn": "scikit-learn",
+    "scipy": "scipy",
+    "joblib": "joblib",
+}
 
-def missing_inference_modules() -> list[str]:
-    """Return the required inference modules that are not importable."""
+
+def _module_is_importable(module_name: str) -> bool:
+    """Return whether a top-level module can be found without importing it."""
     import importlib.util
 
-    return [m for m in _INFERENCE_MODULES if importlib.util.find_spec(m) is None]
+    try:
+        return importlib.util.find_spec(module_name) is not None
+    except (ImportError, AttributeError, ValueError):
+        # A broken/partial installation is not a usable inference dependency.
+        return False
+
+
+def missing_inference_modules() -> list[str]:
+    """Return required inference *imports* that are not importable.
+
+    Values returned are Python module names (``sklearn``, ``scipy``,
+    ``joblib``). Build-time package requirements are listed separately in
+    ``_INFERENCE_PACKAGES``; this check never installs anything.
+    """
+    return [m for m in _INFERENCE_MODULES if not _module_is_importable(m)]
 
 
 def limit_blas_threads() -> None:
@@ -343,8 +367,8 @@ def _build_model_service() -> Any:
     interface (``predict`` / ``feature_names`` / ``threshold`` / ``metadata`` /
     ``metrics`` / ``model_name`` / ``model_version``).
     """
-    # The module-level import may have failed before dependencies were
-    # self-installed; retry now that they are available.
+    # Retry a failed module-level import. Dependencies are installed at
+    # environment build time; never install packages from inside the app.
     global ModelService
     if ModelService is None:
         try:  # pragma: no cover - import wiring
@@ -1290,17 +1314,32 @@ def main() -> None:
     # Ensure ML inference dependencies are present before loading the artifact.
     missing_deps = missing_inference_modules()
     if missing_deps:
+        missing_packages = [
+            _INFERENCE_PACKAGES.get(module_name, module_name)
+            for module_name in missing_deps
+        ]
+        missing_imports_text = "\n".join(f"- `{m}`" for m in missing_deps)
+        missing_packages_text = "\n".join(f"- `{p}`" for p in missing_packages)
         st.error(
-            "This app is missing required model packages: **"
-            + ", ".join(missing_deps)
-            + "**.\n\n"
-            "Streamlit Cloud is running the app without installing `requirements.txt`. "
-            "Open **Manage app → Reboot** so the environment is rebuilt with "
-            "`scikit-learn`, `scipy`, and `joblib`. This is a build-time install; doing "
-            "it at runtime would exceed the free tier's memory limit.\n\n"
-            "If it still fails, confirm the app is connected to "
+            "This app is missing required model packages.\n\n"
+            "**Missing Python imports:**\n"
+            + missing_imports_text
+            + "\n\n**Required packages for the Streamlit Cloud build:**\n"
+            + missing_packages_text
+            + "\n\nThe correct PyPI scikit-learn distribution name is "
+            "`scikit-learn`; it provides Python import `sklearn`. The wrong "
+            "package name is `sklearn`. `scipy` and `joblib` are installed "
+            "under their same-named packages.\n\n"
+            "Dependencies must be installed from the repository-root "
+            "`requirements.txt` next to `streamlit_app.py` during the Cloud "
+            "build. The app will not invoke a package installer or install packages at "
+            "runtime. Open **Manage app → Reboot** after confirming the latest "
+            "`requirements.txt` was pushed to GitHub.\n\n"
+            "Confirm **Manage app** settings: repository "
             "`basharatfahad54-del/FraudGuard-AI`, branch `main`, main file "
-            "`streamlit_app.py`, and Python **3.13** in Advanced settings, then reboot.\n\n"
+            "`streamlit_app.py`, and **Python 3.13** in **Advanced settings**. "
+            "An app already deployed on another Python version may need to be "
+            "redeployed with Python 3.13.\n\n"
             f"Diagnostics: Python `{sys.version.split()[0]}` at `{sys.executable}`. "
             "Check **Manage app → Logs** for a requirements build error."
         )

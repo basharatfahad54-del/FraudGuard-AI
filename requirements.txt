@@ -12,14 +12,13 @@
 # ---------------------------------------------------------------------
 
 # --- UI / app framework ----------------------------------------------
-# Requires Python >= 3.11. Community Cloud: set Python 3.13 in
-# "Advanced settings" when deploying.
+# Requires Python >= 3.11. Community Cloud: select Python 3.13 in
+# "Advanced settings"; Python runtime version cannot be set in this file.
 streamlit==1.68.0
 
 # --- Inference stack (matches the pickled artifact) ------------------
 # backend/artifacts/model_pipeline.joblib was serialized with
-# scikit-learn 1.6.1 (verified from the artifact's `_sklearn_version`
-# marker). Keep these pins so unpickling stays compatible.
+# scikit-learn 1.6.1. Keep these pins so unpickling stays compatible.
 numpy==2.2.5
 pandas==2.2.3
 scikit-learn==1.6.1
@@ -30,14 +29,8 @@ threadpoolctl>=3.1.0
 # --- Validation (reuses backend.app.schemas.transaction) -------------
 pydantic==2.11.3
 
-# --- Report / chart libraries ---------------------------------------
-# NOT imported by the running Streamlit app (it renders the saved PNGs
-# and JSON in reports/), but kept so the report-generation tooling and
-# any optional charts work in the same environment.
-matplotlib==3.10.1
-seaborn==0.13.2
-plotly==6.1.1
-
-# NOTE: xgboost / imbalanced-learn / jupyter / pytest / fastapi are
-# TRAINING/DEV ONLY. The shipped artifact is a scikit-learn RandomForest
-# + RobustScaler Pipeline, so the Streamlit runtime does not need them.
+# NOTE: The Streamlit app renders saved PNG/CSV/JSON/Markdown reports;
+# it does not require matplotlib, seaborn, plotly, xgboost,
+# imbalanced-learn, jupyter, pytest, or fastapi at runtime. Those remain
+# training/dev-only. The shipped artifact is a scikit-learn RandomForest
+# + RobustScaler Pipeline. Package `scikit-learn` provides import `sklearn`.
