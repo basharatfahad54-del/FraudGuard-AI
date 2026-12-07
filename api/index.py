@@ -17,3 +17,6 @@ for path in (str(ROOT), str(BACKEND)):
         sys.path.insert(0, path)
 
 from app.main import app  # noqa: E402
+
+# Compatibility: some Vercel Python runtimes look for `handler`.
+handler = app
