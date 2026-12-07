@@ -1,6 +1,5 @@
-# FraudGuard AI — Streamlit theme
-# Clean dark / modern theme matching FraudGuard AI branding
-# (primary #2E86AB, danger #C73E1D, ok #27AE60, dark navy sidebar #14233a).
+# FraudGuard AI — modern FinTech / AI Security Command Center
+# Refined dark-slate palette with emerald / cyan accents and semantic risk colors.
 #
 # Streamlit Community Cloud reads `.streamlit/config.toml` from the repo root.
 #
@@ -13,17 +12,21 @@
 [theme]
 base = "dark"
 
-# FraudGuard AI accent
-primaryColor = "#2E86AB"
+# Electric emerald accent; cyan accents are applied in custom CSS.
+primaryColor = "#10B981"
 
-# Dark app background (slightly deeper than sidebar)
-backgroundColor = "#0E1117"
+# Deep slate canvas
+backgroundColor = "#0B0F19"
 
-# Card / sidebar / secondary background (FraudGuard dark navy)
-secondaryBackgroundColor = "#14233a"
+# Elevated dark-slate card / sidebar / secondary surfaces
+secondaryBackgroundColor = "#111827"
 
-# Body text
-textColor = "#E8EEF7"
+# Crisp light text
+textColor = "#F9FAFB"
+
+# Semantic risk palette (used by custom CSS badges, banners, and meters):
+# Low / Legitimate #10B981 · Medium #F59E0B · High / Fraudulent #EF4444
+# Accent cyan #06B6D4 · Border #1F2937
 
 # Font (system stack; Streamlit 'sans serif')
 font = "sans serif"

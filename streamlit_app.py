@@ -33,6 +33,7 @@ root ``requirements.txt``.
 
 from __future__ import annotations
 
+import html
 import io
 import json
 import math
@@ -510,44 +511,225 @@ def score_feature_frame(service: Any, X: pd.DataFrame, features: list[str]) -> p
 # UI helpers
 # --------------------------------------------------------------------------- #
 _BADGE_COLORS = {
-    "ok": ("#1e7e44", "#e6f4ec"),
-    "danger": ("#b3261e", "#fde8e6"),
-    "warn": ("#8a5a00", "#fff3d6"),
-    "neutral": ("#42506a", "#eef1f6"),
-    "info": ("#1f6f8b", "#e7f1fb"),
+    "ok": ("#10B981", "rgba(16, 185, 129, 0.12)"),
+    "danger": ("#EF4444", "rgba(239, 68, 68, 0.12)"),
+    "warn": ("#F59E0B", "rgba(245, 158, 11, 0.12)"),
+    "neutral": ("#94A3B8", "rgba(148, 163, 184, 0.10)"),
+    "info": ("#06B6D4", "rgba(6, 182, 212, 0.12)"),
 }
 
 
 def render_badge(text: str, tone: str = "neutral") -> None:
-    fg, bg = _BADGE_COLORS.get(tone, _BADGE_COLORS["neutral"])
+    """Render an escaped, pill-shaped status badge."""
+    safe_tone = tone if tone in _BADGE_COLORS else "neutral"
     st.markdown(
-        f"<span style='display:inline-block;padding:.2rem .6rem;border-radius:999px;"
-        f"font-size:.8rem;font-weight:600;color:{fg};background:{bg};"
-        f"border:1px solid {fg}33;'>{text}</span>",
+        f"<span class='fg-pill fg-pill-{safe_tone}'>{html.escape(str(text))}</span>",
         unsafe_allow_html=True,
     )
 
 
 def inject_css() -> None:
+    """Inject FinTech command-center styling without changing app behavior."""
     st.markdown(
         """
         <style>
+        :root {
+            --fg-bg: #0B0F19;
+            --fg-card: #111827;
+            --fg-card-elevated: #172033;
+            --fg-border: #1F2937;
+            --fg-text: #F9FAFB;
+            --fg-muted: #94A3B8;
+            --fg-emerald: #10B981;
+            --fg-cyan: #06B6D4;
+            --fg-amber: #F59E0B;
+            --fg-crimson: #EF4444;
+        }
+
+        /* Page structure */
+        .stApp {
+            background:
+                radial-gradient(circle at 12% 0%, rgba(6,182,212,.07), transparent 32rem),
+                radial-gradient(circle at 88% 8%, rgba(16,185,129,.05), transparent 30rem),
+                var(--fg-bg);
+            color: var(--fg-text);
+        }
+        .block-container {
+            max-width: 1500px;
+            padding-top: 1.2rem !important;
+            padding-bottom: 3rem !important;
+        }
+        [data-testid="stHeader"] {
+            background: rgba(11,15,25,.88);
+            border-bottom: 1px solid rgba(31,41,55,.65);
+            backdrop-filter: blur(12px);
+        }
+        h1, h2, h3, h4, h5, h6 { letter-spacing: -.025em; color: var(--fg-text); }
+        h1 { font-size: clamp(1.7rem, 2.2vw, 2.45rem) !important; }
+        p, label, [data-testid="stCaptionContainer"] { line-height: 1.55; }
+        .fg-muted { color: var(--fg-muted); font-size: .85rem; }
+
+        /* Sidebar */
+        [data-testid="stSidebar"] {
+            background: linear-gradient(180deg, #0F172A 0%, #0B0F19 100%);
+            border-right: 1px solid var(--fg-border);
+        }
+        [data-testid="stSidebar"] .block-container { padding-top: 1.4rem !important; }
+        [data-testid="stSidebar"] [data-testid="stExpander"] {
+            border: 1px solid var(--fg-border);
+            border-radius: 12px;
+            background: rgba(17,24,39,.72);
+        }
+        .fg-brand {
+            display: flex; align-items: center; gap: .75rem;
+            padding: .35rem .1rem .85rem; margin-bottom: .65rem;
+        }
+        .fg-brand-mark {
+            width: 2.35rem; height: 2.35rem; border-radius: 11px;
+            display: grid; place-items: center;
+            background: linear-gradient(135deg, rgba(16,185,129,.22), rgba(6,182,212,.18));
+            border: 1px solid rgba(6,182,212,.28); box-shadow: 0 8px 24px rgba(0,0,0,.24);
+        }
+        .fg-brand-title { font-size: 1.05rem; font-weight: 750; color: var(--fg-text); }
+        .fg-brand-subtitle { font-size: .72rem; color: var(--fg-muted); letter-spacing: .04em; }
+        .fg-prototype-note {
+            border: 1px solid rgba(245,158,11,.25); background: rgba(245,158,11,.07);
+            border-radius: 10px; padding: .65rem .75rem; margin: .75rem 0;
+            color: #FCD34D; font-size: .78rem; line-height: 1.45;
+        }
+
+        /* Cards */
+        .fg-card, [data-testid="stForm"], [data-testid="stVerticalBlockBorderWrapper"] {
+            background: rgba(17,24,39,.88);
+            border: 1px solid var(--fg-border) !important;
+            border-radius: 16px !important;
+            box-shadow: 0 14px 36px rgba(0,0,0,.16);
+        }
+        [data-testid="stForm"] { padding: 1rem 1.1rem; }
+        .fg-card { padding: 1rem 1.1rem; margin-bottom: 1rem; backdrop-filter: blur(14px); }
+        .fg-risk-card {
+            background:
+                linear-gradient(145deg, rgba(17,24,39,.96), rgba(17,24,39,.78)),
+                radial-gradient(circle at 100% 0%, rgba(6,182,212,.10), transparent 12rem);
+            border: 1px solid var(--fg-border); border-radius: 18px;
+            padding: 1.15rem; box-shadow: 0 18px 44px rgba(0,0,0,.24); backdrop-filter: blur(16px);
+        }
+        .fg-risk-card-danger { border-color: rgba(239,68,68,.42); box-shadow: 0 18px 44px rgba(239,68,68,.08); }
+        .fg-risk-card-ok { border-color: rgba(16,185,129,.38); box-shadow: 0 18px 44px rgba(16,185,129,.07); }
+        .fg-result-fraud { border-left: 4px solid var(--fg-crimson); }
+        .fg-result-legit { border-left: 4px solid var(--fg-emerald); }
+        .fg-section-kicker {
+            color: var(--fg-cyan); font-size: .72rem; font-weight: 700;
+            letter-spacing: .11em; text-transform: uppercase; margin-bottom: .35rem;
+        }
+
+        /* Buttons + pills */
+        button, [data-testid="stButton"] button, [data-testid="stFormSubmitButton"] button,
+        [data-testid="stDownloadButton"] button, [data-testid="stFileUploader"] button {
+            border-radius: 10px !important; border: 1px solid var(--fg-border) !important;
+            transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease !important;
+        }
+        [data-testid="stButton"] button { width: 100%; }
+        [data-testid="stButton"] button p, [data-testid="stFormSubmitButton"] button p { font-weight: 650; }
+        [data-testid="stButton"] button:hover, [data-testid="stFormSubmitButton"] button:hover {
+            border-color: rgba(6,182,212,.55) !important; transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(0,0,0,.22);
+        }
+        [data-testid="stFormSubmitButton"] button[kind="primary"],
+        [data-testid="stButton"] button[kind="primary"],
+        [data-testid="stDownloadButton"] button[kind="primary"] {
+            background: linear-gradient(135deg, var(--fg-emerald), var(--fg-cyan)) !important;
+            color: #04111F !important; border-color: transparent !important; font-weight: 750 !important;
+        }
+        .fg-pill {
+            display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+            border-radius: 999px; padding: .3rem .72rem; font-size: .76rem; font-weight: 700;
+            line-height: 1.2; border: 1px solid; white-space: nowrap; margin: .12rem .12rem .12rem 0;
+        }
+        .fg-pill-ok { color: var(--fg-emerald); border-color: rgba(16,185,129,.38); background: rgba(16,185,129,.12); }
+        .fg-pill-danger { color: var(--fg-crimson); border-color: rgba(239,68,68,.40); background: rgba(239,68,68,.12); }
+        .fg-pill-warn { color: var(--fg-amber); border-color: rgba(245,158,11,.42); background: rgba(245,158,11,.12); }
+        .fg-pill-neutral { color: var(--fg-muted); border-color: rgba(148,163,184,.30); background: rgba(148,163,184,.10); }
+        .fg-pill-info { color: var(--fg-cyan); border-color: rgba(6,182,212,.38); background: rgba(6,182,212,.12); }
+
+        /* Metrics + verdict */
+        [data-testid="stMetric"] {
+            background: rgba(17,24,39,.78); border: 1px solid var(--fg-border);
+            border-radius: 14px; padding: .85rem .95rem; min-height: 6.4rem;
+        }
+        [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] p { color: var(--fg-muted) !important; }
+        [data-testid="stMetricValue"] { color: var(--fg-text); font-size: 1.45rem; }
+        .fg-verdict {
+            border-radius: 12px; padding: .9rem 1rem; margin: .35rem 0 .85rem;
+            font-weight: 800; font-size: clamp(1.02rem, 1.4vw, 1.25rem); letter-spacing: .015em;
+        }
+        .fg-verdict-ok { color: var(--fg-emerald); background: rgba(16,185,129,.10); border: 1px solid rgba(16,185,129,.32); }
+        .fg-verdict-danger { color: var(--fg-crimson); background: rgba(239,68,68,.10); border: 1px solid rgba(239,68,68,.34); }
+        .fg-verdict-neutral { color: var(--fg-muted); background: rgba(148,163,184,.08); border: 1px solid var(--fg-border); }
+        .fg-verdict-row { display: flex; flex-wrap: wrap; gap: .35rem; margin: .65rem 0; }
+
+        /* Risk meter */
+        .fg-risk-meter-wrap { margin: 1rem 0 .85rem; }
+        .fg-risk-meter-labels {
+            display: flex; justify-content: space-between; color: var(--fg-muted);
+            font-size: .72rem; margin-bottom: .4rem; font-variant-numeric: tabular-nums;
+        }
+        .fg-risk-meter-value { color: var(--fg-text); font-weight: 800; }
+        .fg-risk-meter {
+            position: relative; height: 12px; border-radius: 999px; overflow: visible;
+            background: rgba(148,163,184,.16); border: 1px solid rgba(148,163,184,.14);
+        }
+        .fg-risk-meter-fill { height: 100%; border-radius: inherit; transition: width .25s ease; }
+        .fg-risk-meter-fill-ok { background: linear-gradient(90deg, rgba(16,185,129,.75), var(--fg-emerald)); }
+        .fg-risk-meter-fill-warn { background: linear-gradient(90deg, rgba(245,158,11,.75), var(--fg-amber)); }
+        .fg-risk-meter-fill-danger { background: linear-gradient(90deg, rgba(245,158,11,.75), var(--fg-crimson)); }
+        .fg-risk-meter-fill-neutral { background: var(--fg-muted); }
+        .fg-risk-threshold {
+            position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--fg-cyan);
+            box-shadow: 0 0 8px rgba(6,182,212,.55); transform: translateX(-1px);
+        }
+        .fg-risk-threshold::after {
+            content: attr(data-label); position: absolute; left: 50%; bottom: calc(100% + 5px);
+            transform: translateX(-50%); color: var(--fg-cyan); font-size: .62rem; white-space: nowrap;
+        }
+
+        /* PCA snapshot + drivers */
+        .fg-pca-title { color: var(--fg-text); font-weight: 700; font-size: .86rem; margin: .8rem 0 .45rem; }
+        .fg-pca-row { display: grid; grid-template-columns: 42px minmax(0,1fr) 62px; align-items: center; gap: .5rem; margin: .32rem 0; }
+        .fg-pca-name { color: var(--fg-cyan); font-size: .72rem; font-weight: 750; }
+        .fg-pca-value { color: var(--fg-muted); font-size: .72rem; text-align: right; font-variant-numeric: tabular-nums; }
+        .fg-pca-bar { height: 6px; border-radius: 999px; background: rgba(148,163,184,.13); overflow: hidden; }
+        .fg-pca-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--fg-cyan); }
+        .fg-pca-bar > span.negative { background: var(--fg-amber); }
+        .fg-driver-row { display: grid; grid-template-columns: 42px minmax(0,1fr); gap: .45rem .55rem; padding: .45rem 0; border-top: 1px solid rgba(31,41,55,.72); }
+        .fg-driver-name { color: var(--fg-cyan); font-weight: 750; font-size: .78rem; }
+        .fg-driver-meta { color: var(--fg-muted); font-size: .71rem; }
+        .fg-driver-bar { grid-column: 2; height: 4px; border-radius: 999px; background: rgba(148,163,184,.12); overflow: hidden; }
+        .fg-driver-bar > span { display: block; height: 100%; background: var(--fg-emerald); border-radius: inherit; }
+
+        /* Tabs + expanders */
+        [data-testid="stTabs"] [role="tablist"] { gap: .35rem; border-bottom: 1px solid var(--fg-border); }
+        [data-testid="stTabs"] button[role="tab"] { border-radius: 9px 9px 0 0; padding: .65rem .9rem; }
+        [data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: var(--fg-cyan); }
+        [data-testid="stExpander"] { border: 1px solid var(--fg-border); border-radius: 13px; background: rgba(17,24,39,.68); }
+        [data-testid="stDataFrame"], [data-testid="stTable"] { border: 1px solid var(--fg-border); border-radius: 12px; overflow: hidden; }
+        [data-testid="stImage"] img { border-radius: 12px; border: 1px solid var(--fg-border); }
+
+        /* Compact prototype notice */
         .fg-banner {
-            background: rgba(255, 193, 7, 0.12);
-            border: 1px solid rgba(255, 193, 7, 0.45);
-            color: #ffd76a;
-            padding: .55rem .85rem; border-radius: 10px;
-            margin-bottom: 1rem; font-size: .92rem;
+            background: rgba(245,158,11,.07); border: 1px solid rgba(245,158,11,.25);
+            color: #FCD34D; padding: .55rem .8rem; border-radius: 11px;
+            margin-bottom: .95rem; font-size: .8rem; line-height: 1.45;
         }
-        .fg-card {
-            background: var(--secondary-background-color, #14233a);
-            border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1rem;
+
+        /* Inputs */
+        input, textarea, [data-baseweb="select"] { border-radius: 9px !important; }
+        [data-testid="stNumberInput"] input { font-variant-numeric: tabular-nums; }
+
+        @media (max-width: 900px) {
+            .block-container { padding-left: 1rem !important; padding-right: 1rem !important; }
+            [data-testid="stMetric"] { min-height: 5.5rem; }
         }
-        .fg-muted { color: #9fb3cc; font-size: .85rem; }
-        .fg-result-fraud { border-left: 5px solid #C73E1D; }
-        .fg-result-legit { border-left: 5px solid #27AE60; }
-        div[data-testid="stMetricValue"] { font-size: 1.6rem; }
         </style>
         """,
         unsafe_allow_html=True,
@@ -555,10 +737,10 @@ def inject_css() -> None:
 
 
 def render_disclaimer_banner() -> None:
-    notice_plain = ACADEMIC_PROTOTYPE_NOTICE.replace("**", "")
     st.markdown(
-        f"<div class='fg-banner'>🛡️ <strong>{PROTOTYPE_BANNER}</strong><br>"
-        f"<span style='font-size:.85rem;'>{notice_plain}</span></div>",
+        f"<div class='fg-banner'>🛡️ <strong>{html.escape(PROTOTYPE_BANNER)}</strong> "
+        "· Academic research only; predictions must not be used for real banking, "
+        "payment authorization, or fraud decisions.</div>",
         unsafe_allow_html=True,
     )
 
@@ -573,6 +755,235 @@ def _widget_key(name: str) -> str:
 def _reset_single(values: dict[str, float], features: list[str]) -> None:
     for name in features:
         st.session_state[_widget_key(name)] = float(values.get(name, 0.0))
+    st.session_state.pop("single_last_result", None)
+    st.session_state.pop("single_last_transaction", None)
+
+
+def _random_test_case(base: dict[str, float], features: list[str]) -> dict[str, float]:
+    """Create a synthetic, finite, valid test case; never reads real card data."""
+    rng = np.random.default_rng()
+    case = {name: float(base.get(name, 0.0)) for name in features}
+    if "Time" in case:
+        case["Time"] = float(rng.uniform(0.0, 172_800.0))
+    if "Amount" in case:
+        case["Amount"] = float(rng.uniform(0.0, 500.0))
+    for name in features:
+        if name.startswith("V"):
+            case[name] = float(rng.standard_normal())
+    return case
+
+
+def _current_feature_values(features: list[str]) -> dict[str, float]:
+    values: dict[str, float] = {}
+    for name in features:
+        value = st.session_state.get(_widget_key(name), 0.0)
+        values[name] = float(value) if _is_finite(value) else 0.0
+    return values
+
+
+def _pca_ranked_components(values: dict[str, float], top_n: int = 5) -> list[tuple[str, float]]:
+    components: list[tuple[str, float]] = []
+    for name, value in values.items():
+        if not name.startswith("V") or not _is_finite(value):
+            continue
+        components.append((name, float(value)))
+    components.sort(key=lambda item: abs(item[1]), reverse=True)
+    return components[:top_n]
+
+
+def _render_pca_snapshot(values: dict[str, float], top_n: int = 5) -> None:
+    """Render a compact bar preview of the largest active anonymized PCA values."""
+    ranked = _pca_ranked_components(values, top_n)
+    if not ranked:
+        st.caption("No anonymized PCA components available.")
+        return
+    max_abs = max(abs(value) for _, value in ranked) or 1.0
+    rows: list[str] = []
+    for name, value in ranked:
+        width = min(max(abs(value) / max_abs * 100.0, 0.0), 100.0)
+        sign = "negative" if value < 0 else "positive"
+        safe_name = html.escape(name)
+        rows.append(
+            f"<div class='fg-pca-row'><span class='fg-pca-name'>{safe_name}</span>"
+            f"<span class='fg-pca-bar'><span class='{sign}' style='width:{width:.1f}%'></span></span>"
+            f"<span class='fg-pca-value'>{value:+.4f}</span></div>"
+        )
+    st.markdown(
+        "<div class='fg-pca-title'>Largest active PCA signals</div>" + "".join(rows),
+        unsafe_allow_html=True,
+    )
+    st.caption("Bars compare magnitude within this snapshot; PCA components are anonymized.")
+
+
+def _render_model_drivers(service: Any, transaction: dict[str, float], top_n: int = 5) -> None:
+    """Show global model-important PCA features with current transaction values."""
+    drivers: list[tuple[str, float, float]] = []
+    try:
+        importance = service.feature_importance()
+        if isinstance(importance, dict) and importance.get("available"):
+            raw_features = importance.get("features", [])
+            if isinstance(raw_features, list):
+                for item in raw_features:
+                    if not isinstance(item, dict):
+                        continue
+                    name = str(item.get("feature", "")).split("__")[-1]
+                    if name not in transaction or not name.startswith("V"):
+                        continue
+                    weight = float(item.get("importance", 0.0))
+                    current_value = float(transaction.get(name, 0.0))
+                    if _is_finite(weight) and _is_finite(current_value):
+                        drivers.append((name, weight, current_value))
+                    if len(drivers) >= top_n:
+                        break
+    except Exception:  # noqa: BLE001 - key-driver snapshot is supplementary UI only
+        drivers = []
+
+    if not drivers:
+        _render_pca_snapshot(transaction, top_n)
+        return
+
+    max_weight = max(weight for _, weight, _ in drivers) or 1.0
+    rows: list[str] = []
+    for name, weight, current_value in drivers[:top_n]:
+        width = min(max(weight / max_weight * 100.0, 0.0), 100.0)
+        safe_name = html.escape(name)
+        rows.append(
+            f"<div class='fg-driver-row'><span class='fg-driver-name'>{safe_name}</span>"
+            f"<span class='fg-driver-meta'>Current {current_value:+.4f} · "
+            f"Global importance {weight:.4f}</span>"
+            f"<span class='fg-driver-bar'><span style='width:{width:.1f}%'></span></span></div>"
+        )
+    st.markdown(
+        "<div class='fg-pca-title'>Top model-important PCA components</div>" + "".join(rows),
+        unsafe_allow_html=True,
+    )
+    st.caption(
+        "Ranked by saved global model importance; current value shown. "
+        "This is not per-prediction SHAP attribution."
+    )
+
+
+def _render_transaction_summary(values: dict[str, float], features: list[str]) -> None:
+    """Compact above-the-fold summary of currently staged transaction inputs."""
+    amount = values.get("Amount", 0.0) if _is_finite(values.get("Amount", 0.0)) else 0.0
+    time_value = values.get("Time", 0.0) if _is_finite(values.get("Time", 0.0)) else 0.0
+    pca_count = sum(1 for name in features if name.startswith("V") and _is_finite(values.get(name, 0.0)))
+    k1, k2, k3 = st.columns(3, gap="small")
+    k1.metric("Amount", f"${float(amount):,.2f}")
+    k2.metric("Time", f"{float(time_value):,.2f}s")
+    k3.metric("PCA components", f"{pca_count} / 28" if pca_count != 1 else "1 / 28")
+    _render_pca_snapshot(values)
+
+
+def _render_risk_meter(probability: float | None, threshold: float, risk: str) -> None:
+    """Render an accessible horizontal risk meter with a threshold marker."""
+    has_probability = probability is not None and _is_finite(probability)
+    probability_pct = min(max(float(probability or 0.0) * 100.0, 0.0), 100.0) if has_probability else 0.0
+    threshold_pct = min(max(float(threshold) * 100.0, 0.0), 100.0) if _is_finite(threshold) else 50.0
+    fill_class = _risk_tone(risk) if has_probability else "neutral"
+    value_label = f"{probability_pct:.2f}%" if has_probability else "n/a"
+    st.markdown(
+        f"<div class='fg-risk-meter-wrap'>"
+        f"<div class='fg-risk-meter-labels'><span>0%</span>"
+        f"<span class='fg-risk-meter-value'>Fraud probability {value_label}</span>"
+        f"<span>100%</span></div>"
+        f"<div class='fg-risk-meter' role='meter' aria-valuemin='0' aria-valuemax='100' "
+        f"aria-valuenow='{probability_pct:.2f}' aria-label='Fraud probability'>"
+        f"<div class='fg-risk-meter-fill fg-risk-meter-fill-{fill_class}' style='width:{probability_pct:.2f}%'></div>"
+        f"<span class='fg-risk-threshold' style='left:{threshold_pct:.2f}%' "
+        f"data-label='Threshold {threshold_pct:.1f}%'></span></div></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def _render_risk_assessment_card(service: Any, threshold: float, result: dict[str, Any] | None) -> None:
+    """Right-hand executive risk verdict card for Tab 1."""
+    active_threshold = float(getattr(service, "threshold", threshold))
+    if not _is_finite(active_threshold):
+        active_threshold = 0.5
+
+    with st.container(border=True):
+        st.markdown("<div class='fg-section-kicker'>Live risk assessment</div>", unsafe_allow_html=True)
+        st.subheader("Risk Verdict")
+
+        if not result:
+            st.markdown(
+                "<div class='fg-verdict fg-verdict-neutral'>AWAITING TRANSACTION ANALYSIS</div>",
+                unsafe_allow_html=True,
+            )
+            st.caption("Choose a scenario or enter transaction details, then click Analyze Transaction.")
+            _render_risk_meter(None, active_threshold, RISK_UNKNOWN)
+            render_badge("LOW / MEDIUM / HIGH RISK PENDING", "neutral")
+            render_badge("Class pending", "neutral")
+            st.caption(
+                f"Model: {getattr(service, 'model_name', 'unknown')} · "
+                f"v{getattr(service, 'model_version', 'unknown')} · threshold {active_threshold:.2f}"
+            )
+            return
+
+        predicted = int(result.get("predicted", 0))
+        probability = result.get("probability")
+        has_probability = probability is not None and _is_finite(probability)
+        probability_value = float(probability) if has_probability else None
+        risk = str(result.get("risk", RISK_UNKNOWN))
+        label = str(result.get("label", _label(predicted)))
+        transaction = result.get("transaction", {})
+        if not isinstance(transaction, dict):
+            transaction = {}
+        thr = float(result.get("threshold", active_threshold))
+
+        verdict_text = "🚨 FRAUDULENT TRANSACTION" if predicted == 1 else "✅ LEGITIMATE TRANSACTION"
+        verdict_tone = "danger" if predicted == 1 else "ok"
+        verdict_class = verdict_tone
+        st.markdown(
+            f"<div class='fg-verdict fg-verdict-{verdict_class}'>{html.escape(verdict_text)}</div>",
+            unsafe_allow_html=True,
+        )
+        st.caption(f"Model classification: **{label}** · result for last analyzed transaction")
+
+        k1, k2, k3 = st.columns(3, gap="small")
+        if has_probability and probability_value is not None:
+            k1.metric(
+                "Fraud probability",
+                f"{probability_value:.2%}",
+                help="Model-estimated probability that this transaction is fraudulent.",
+            )
+        else:
+            k1.metric("Fraud probability", "n/a", help="This model does not expose predict_proba; binary output only.")
+        k2.metric("Decision", label)
+        k3.metric("Risk level", risk)
+
+        pill_cols = st.columns(3, gap="small")
+        with pill_cols[0]:
+            render_badge(verdict_text.replace("🚨 ", "").replace("✅ ", ""), verdict_tone)
+        with pill_cols[1]:
+            render_badge(f"{risk.upper()} RISK", _risk_tone(risk))
+        with pill_cols[2]:
+            render_badge(f"CLASS {predicted}", "neutral")
+
+        _render_risk_meter(probability_value, thr, risk)
+
+        if has_probability and probability_value is not None:
+            cmp = "≥" if probability_value >= thr else "<"
+            metadata = getattr(service, "metadata", {}) or {}
+            target_mapping = metadata.get("target_mapping", TARGET_MAPPING_DEFAULT)
+            if not isinstance(target_mapping, dict):
+                target_mapping = TARGET_MAPPING_DEFAULT
+            legitimate_name = html.escape(str(target_mapping.get("0", "legitimate")))
+            fraudulent_name = html.escape(str(target_mapping.get("1", "fraudulent")))
+            st.markdown(
+                f"<div class='fg-muted'>Decision: probability {probability_value:.4f} {cmp} "
+                f"threshold {thr} → <strong>{html.escape(label)}</strong>. "
+                f"Target mapping: 0 = {legitimate_name}, 1 = {fraudulent_name}.</div>",
+                unsafe_allow_html=True,
+            )
+
+        st.caption(
+            f"Model: {getattr(service, 'model_name', 'unknown')} · "
+            f"v{getattr(service, 'model_version', 'unknown')} · threshold {thr}"
+        )
+        _render_model_drivers(service, transaction)
+        st.warning(PREDICTION_DISCLAIMER)
 
 
 def render_single_transaction_tab(service: Any, features: list[str], threshold: float,
@@ -587,143 +998,138 @@ def render_single_transaction_tab(service: Any, features: list[str], threshold: 
     legit = samples["legitimate"]
     fraud = samples["fraudulent"]
 
-    # initialize widget state once
+    # Initialize widget state once; scenario controls replace, not alter, model inputs.
     for name in features:
         st.session_state.setdefault(_widget_key(name), float(legit.get(name, 0.0)))
 
-    # preset sample buttons + clear (outside the form; match React app)
-    c1, c2, c3, _ = st.columns([1.4, 1.6, 0.8, 3])
-    if c1.button("Load Legitimate Sample", width="stretch", key="btn_legit"):
+    # Prominent quick-test scenario bar.
+    scenario_cols = st.columns(4, gap="small")
+    if scenario_cols[0].button("✅ Legitimate Sample", width="stretch", key="btn_legit"):
         _reset_single(legit, features)
         st.rerun()
-    if c2.button("Load Suspicious/Fraud Sample", width="stretch", key="btn_fraud"):
+    if scenario_cols[1].button("🚨 Fraudulent Sample", width="stretch", key="btn_fraud"):
         _reset_single(fraud, features)
         st.rerun()
-    if c3.button("Clear", width="stretch", key="btn_clear"):
-        _reset_single({f: 0.0 for f in features}, features)
+    if scenario_cols[2].button("🎲 Random Test Case", width="stretch", key="btn_random"):
+        _reset_single(_random_test_case(legit, features), features)
+        st.rerun()
+    if scenario_cols[3].button("↺ Reset", width="stretch", key="btn_clear"):
+        _reset_single({name: 0.0 for name in features}, features)
         st.rerun()
 
     st.caption(
-        "Preset samples are clearly-labeled, non-sensitive anonymized rows "
-        "(from the project's sample/test data when available; otherwise embedded). "
-        "No real cardholder data."
+        "Scenarios use clearly-labeled, non-sensitive anonymized test data or synthetic "
+        "values. No real cardholder data. Random Test Case does not retrain or alter the model."
     )
 
-    with st.form("single_transaction_form", clear_on_submit=False):
-        st.markdown("##### Transaction details")
-        cols = st.columns(2)
-        # Time + Amount first (matching React layout), then V1..V28.
-        ordered = [f for f in ("Time", "Amount") if f in features] + \
-                  [f for f in features if f not in ("Time", "Amount")]
+    left, right = st.columns([1.15, 1], gap="large")
 
-        # render Time/Amount in a 2-col block, V features in a grid
-        for name in ("Time", "Amount"):
-            if name in features:
-                idx = 0 if name == "Time" else 1
-                hint = "Seconds since first transaction" if name == "Time" else "Transaction amount"
-                cols[idx].number_input(
-                    name,
-                    key=_widget_key(name),
-                    min_value=0.0,
-                    step=0.01,
-                    format="%.10f",
-                    help=hint,
-                )
+    with left:
+        with st.container(border=True):
+            st.markdown("<div class='fg-section-kicker'>Transaction input studio</div>", unsafe_allow_html=True)
+            st.markdown("#### Primary transaction controls")
 
-        st.markdown("##### Anonymized PCA features V1–V28")
-        st.caption("V1–V28 are anonymized numeric components from PCA; exact meanings are not disclosed.")
-        v_features = [f for f in ordered if f.startswith("V")]
-        grid = st.columns(4)
-        for i, name in enumerate(v_features):
-            grid[i % 4].number_input(
-                name, key=_widget_key(name), step=0.0001, format="%.10f",
-            )
+            with st.form("single_transaction_form", clear_on_submit=False):
+                primary_cols = st.columns(2, gap="small")
+                if "Amount" in features:
+                    primary_cols[0].number_input(
+                        "Amount ($)",
+                        key=_widget_key("Amount"),
+                        min_value=0.0,
+                        step=0.01,
+                        format="%.10f",
+                        help="Transaction amount in dollars.",
+                    )
+                if "Time" in features:
+                    primary_cols[1].number_input(
+                        "Time (seconds)",
+                        key=_widget_key("Time"),
+                        min_value=0.0,
+                        step=0.01,
+                        format="%.10f",
+                        help="Seconds since first transaction.",
+                    )
 
-        submitted = st.form_submit_button("Predict", type="primary", width="stretch")
+                ordered = [name for name in ("Time", "Amount") if name in features] + [
+                    name for name in features if name not in ("Time", "Amount")
+                ]
+                v_features = [name for name in ordered if name.startswith("V")]
 
-    if not submitted:
-        return
+                with st.expander("Advanced: Anonymized PCA Components (V1–V28)", expanded=False):
+                    st.caption(
+                        "V1–V28 are anonymized numeric components from PCA; exact meanings are not disclosed."
+                    )
+                    for row_start in range(0, len(v_features), 4):
+                        row = st.columns(4, gap="small")
+                        for offset, name in enumerate(v_features[row_start:row_start + 4]):
+                            row[offset].number_input(
+                                name,
+                                key=_widget_key(name),
+                                step=0.0001,
+                                format="%.10f",
+                            )
 
-    # ---- gather + validate (matching backend TransactionFeatures) ---------- #
-    raw: dict[str, float] = {}
-    errors: list[str] = []
-    for name in features:
-        val = st.session_state.get(_widget_key(name))
-        if val is None or not _is_finite(val):
-            errors.append(f"{name}: required finite number")
-            continue
-        if name in ("Time", "Amount") and float(val) < 0:
-            errors.append(f"{name}: must be ≥ 0")
-            continue
-        raw[name] = float(val)
+                submitted = st.form_submit_button("🔍 Analyze Transaction", type="primary", width="stretch")
 
-    missing = [f for f in features if f not in raw]
-    for m in missing:
-        if not any(m in e for e in errors):
-            errors.append(f"{m}: missing")
+            current_values = _current_feature_values(features)
+            _render_transaction_summary(current_values, features)
 
-    if errors:
-        st.error("Please fix validation errors:\n\n- " + "\n- ".join(errors))
-        return
+        if submitted:
+            # ---- gather + validate (matching backend TransactionFeatures) ---- #
+            raw: dict[str, float] = {}
+            errors: list[str] = []
+            for name in features:
+                val = st.session_state.get(_widget_key(name))
+                if val is None or not _is_finite(val):
+                    errors.append(f"{name}: required finite number")
+                    continue
+                if name in ("Time", "Amount") and float(val) < 0:
+                    errors.append(f"{name}: must be ≥ 0")
+                    continue
+                raw[name] = float(val)
 
-    feature_dict = raw
-    # reuse backend Pydantic schema for exact validation parity
-    if TransactionFeatures is not None:
-        try:
-            feature_dict = TransactionFeatures(**raw).to_feature_dict()
-        except Exception as exc:  # noqa: BLE001
-            st.error(f"Schema validation failed: {exc}")
-            return
+            missing = [name for name in features if name not in raw]
+            for name in missing:
+                if not any(name in error for error in errors):
+                    errors.append(f"{name}: missing")
 
-    try:
-        predicted, probability = service.predict(feature_dict)
-    except Exception as exc:  # noqa: BLE001
-        st.error(f"Prediction failed: {type(exc).__name__}: {exc}")
-        return
+            if errors:
+                st.session_state.pop("single_last_result", None)
+                st.error("Please fix validation errors:\n\n- " + "\n- ".join(errors))
+            else:
+                feature_dict = raw
+                # Reuse backend Pydantic schema for exact validation parity.
+                if TransactionFeatures is not None:
+                    try:
+                        feature_dict = TransactionFeatures(**raw).to_feature_dict()
+                    except Exception as exc:  # noqa: BLE001
+                        st.session_state.pop("single_last_result", None)
+                        st.error(f"Schema validation failed: {exc}")
+                        feature_dict = {}
 
-    predicted = int(predicted)
-    thr = float(getattr(service, "threshold", threshold))
-    risk = risk_level(probability, thr, predicted)
-    label = _label(predicted)
+                if feature_dict:
+                    try:
+                        predicted, probability = service.predict(feature_dict)
+                    except Exception as exc:  # noqa: BLE001
+                        st.session_state.pop("single_last_result", None)
+                        st.error(f"Prediction failed: {type(exc).__name__}: {exc}")
+                    else:
+                        predicted = int(predicted)
+                        thr = float(getattr(service, "threshold", threshold))
+                        risk = risk_level(probability, thr, predicted)
+                        label = _label(predicted)
+                        st.session_state["single_last_result"] = {
+                            "predicted": predicted,
+                            "probability": probability,
+                            "risk": risk,
+                            "label": label,
+                            "transaction": feature_dict,
+                            "threshold": thr,
+                        }
+                        st.session_state["single_last_transaction"] = feature_dict
 
-    st.markdown("### Prediction Result")
-    top = st.columns([1, 1, 1])
-    if probability is not None and _is_finite(probability):
-        top[0].metric("Fraud probability", f"{float(probability):.2%}",
-                      help="Model-estimated probability that this transaction is fraudulent.")
-    else:
-        top[0].metric("Fraud probability", "n/a",
-                      help="This model does not expose predict_proba; binary output only.")
-    top[1].metric("Decision", label)
-    top[2].metric("Risk level", risk)
-
-    if probability is not None and _is_finite(probability):
-        st.progress(min(max(float(probability), 0.0), 1.0), text=f"Fraud probability {float(probability):.2%}")
-
-    bcols = st.columns(3)
-    with bcols[0]:
-        render_badge(("🚨 " if predicted == 1 else "✅ ") + label,
-                     "danger" if predicted == 1 else "ok")
-    with bcols[1]:
-        render_badge(f"Risk: {risk}", _risk_tone(risk))
-    with bcols[2]:
-        render_badge(f"Class {predicted}", "neutral")
-
-    # threshold-based decision explanation
-    if probability is not None and _is_finite(probability):
-        cmp = "≥" if float(probability) >= thr else "<"
-        st.markdown(
-            f"<div class='fg-muted'>Decision: probability {float(probability):.4f} {cmp} "
-            f"threshold {thr} → <strong>{label}</strong>. "
-            f"Target mapping: 0 = {service.metadata.get('target_mapping', TARGET_MAPPING_DEFAULT).get('0','legitimate')}, "
-            f"1 = {service.metadata.get('target_mapping', TARGET_MAPPING_DEFAULT).get('1','fraudulent')}.</div>",
-            unsafe_allow_html=True,
-        )
-    st.caption(
-        f"Model: {getattr(service, 'model_name', 'unknown')} · "
-        f"v{getattr(service, 'model_version', 'unknown')} · threshold {thr}"
-    )
-    st.warning(PREDICTION_DISCLAIMER)
+    with right:
+        _render_risk_assessment_card(service, threshold, st.session_state.get("single_last_result"))
 
 
 def _risk_tone(risk: str) -> str:
@@ -754,9 +1160,38 @@ def render_batch_tab(service: Any, features: list[str], threshold: float) -> Non
             "by the loaded pipeline."
         )
 
-    uploaded = st.file_uploader("Upload transactions CSV", type=["csv"], key="batch_csv")
+    # Build an in-memory sample; no repository or raw credit-card CSV is needed.
+    sample_bundle = load_sample_transactions(features)
+    sample_rows: list[dict[str, float]] = []
+    for sample_name in ("legitimate", "fraudulent"):
+        sample_source = sample_bundle.get(sample_name, {})
+        sample_rows.append({name: float(sample_source.get(name, 0.0)) for name in features})
+    sample_template_csv = pd.DataFrame(sample_rows, columns=features).to_csv(index=False).encode("utf-8")
+
+    upload_col, template_col = st.columns([1.45, 1], gap="large")
+    with upload_col:
+        uploaded = st.file_uploader(
+            "Drag and drop transactions CSV here",
+            type=["csv"],
+            key="batch_csv",
+            help="CSV must contain Time, V1–V28, Amount. Class and extra columns are optional.",
+        )
+    with template_col:
+        st.download_button(
+            "⬇️ Download Sample CSV Template",
+            data=sample_template_csv,
+            file_name="fraudguard_sample_transactions.csv",
+            mime="text/csv",
+            key="batch_sample_template_download",
+            width="stretch",
+        )
+        st.caption(
+            "Two clearly-labeled anonymized sample rows · no real cardholder data. "
+            "Upload the downloaded CSV or your own CSV with all required columns."
+        )
+
     if uploaded is None:
-        st.info("Upload a CSV to score transactions in bulk.")
+        st.info("Upload a CSV to score transactions in bulk, or download the sample template to test in one click.")
         return
 
     try:
@@ -838,14 +1273,24 @@ def render_batch_tab(service: Any, features: list[str], threshold: float) -> Non
     scored_mask = out["label"].isin([LABEL_LEGITIMATE, LABEL_FRAUDULENT])
     n_scored = int(scored_mask.sum())
     n_flagged = int(out["predicted_class"].eq(1).fillna(False).sum())
+    n_legitimate = int(out["predicted_class"].eq(0).fillna(False).sum())
     denom = n_scored if n_scored else (n_total if n_total else 1)
     fraud_rate = (n_flagged / denom) * 100.0
+    scored_probabilities = pd.to_numeric(
+        out.loc[scored_mask, "fraud_probability"], errors="coerce"
+    ).dropna()
+    avg_fraud_risk_pct = float(scored_probabilities.mean() * 100.0) if len(scored_probabilities) else 0.0
 
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Total transactions", f"{n_total:,}")
-    k2.metric("Flagged fraud", f"{n_flagged:,}", help="predicted_class == 1 (probability ≥ threshold)")
-    k3.metric("Fraud rate", f"{fraud_rate:.3f}%", help="flagged fraud / scored transactions")
-    k4.metric("Scored / invalid", f"{n_scored:,} / {n_invalid:,}")
+    k1, k2, k3, k4 = st.columns(4, gap="small")
+    k1.metric("Total Scanned", f"{n_total:,}")
+    k2.metric("Legitimate Count", f"{n_legitimate:,}")
+    k3.metric("Flagged Fraud", f"{n_flagged:,}", help="predicted_class == 1 (probability ≥ threshold)")
+    k4.metric("Avg Fraud Risk %", f"{avg_fraud_risk_pct:.3f}%", help="Mean fraud probability among scored rows")
+    st.caption(
+        f"Scored / invalid: {n_scored:,} / {n_invalid:,} · "
+        f"Flagged-fraud rate: {fraud_rate:.3f}% · Threshold: {thr} · "
+        f"Unscored rows remain labeled Invalid."
+    )
 
     st.caption(f"Decision threshold: {thr} · model {getattr(service,'model_name','unknown')} "
                f"v{getattr(service,'model_version','unknown')}")
@@ -853,7 +1298,7 @@ def render_batch_tab(service: Any, features: list[str], threshold: float) -> Non
     # ---- interactive filtered results table ------------------------------ #
     st.markdown("#### Results")
     fc1, fc2, fc3 = st.columns([1, 1.4, 1])
-    flagged_only = fc1.checkbox("Show flagged fraud only", value=False, key="batch_flagged_only")
+    flagged_only = fc1.checkbox("Show Flagged Fraud Only", value=False, key="batch_flagged_only")
     risk_choices = sorted(out["risk_level"].dropna().unique().tolist())
     risk_sel = fc2.multiselect("Risk level", risk_choices, default=risk_choices, key="batch_risk")
     prob_min, prob_max = fc3.slider("Probability range", 0.0, 1.0, (0.0, 1.0), key="batch_prob")
@@ -908,7 +1353,7 @@ METRIC_KEYS = [
     ("PR-AUC", "pr_auc"),
     ("Precision", "precision"),
     ("Recall", "recall"),
-    ("F1", "f1"),
+    ("F1-Score", "f1"),
     ("Accuracy", "accuracy"),
 ]
 
@@ -1006,7 +1451,7 @@ def render_performance_tab(service: Any) -> None:
     # saved confusion-matrix chart for this model
     cm_img = _match_cm_image(pick)
     if cm_img is not None:
-        st.image(str(cm_img), caption=f"Saved confusion matrix — {pick}", use_container_width=True)
+        st.image(str(cm_img), caption=f"Saved confusion matrix — {pick}", width="stretch")
 
     # ---- validation table ----------------------------------------------- #
     if val_rows:
@@ -1077,10 +1522,11 @@ def render_performance_tab(service: Any) -> None:
         # optional filter
         names = [f.name for f in figures]
         chosen_figs = st.multiselect("Choose charts", names, default=names, key="fig_pick")
-        for fig in figures:
-            if fig.name not in chosen_figs:
-                continue
-            st.image(str(fig), caption=fig.stem.replace("_", " "), use_container_width=True)
+        selected_figures = [fig for fig in figures if fig.name in chosen_figs]
+        figure_cols = st.columns(2, gap="medium")
+        for i, fig in enumerate(selected_figures):
+            with figure_cols[i % 2]:
+                st.image(str(fig), caption=fig.stem.replace("_", " "), width="stretch")
 
     # ---- raw saved reports ---------------------------------------------- #
     st.markdown("##### Raw saved reports (`reports/results/`)")
@@ -1149,6 +1595,35 @@ def render_about_tab(service: Any, features: list[str], threshold: float) -> Non
     metadata = service.metadata or {}
 
     st.markdown(ACADEMIC_PROTOTYPE_NOTICE)
+
+    overview_cols = st.columns(3, gap="medium")
+    with overview_cols[0]:
+        with st.container(border=True):
+            st.markdown("<div class='fg-section-kicker'>Pipeline architecture</div>", unsafe_allow_html=True)
+            st.markdown("#### 🧩 Model pipeline")
+            st.markdown(
+                "**30 ordered numeric inputs** → `pre` → `clf` → fraud probability → "
+                "saved **selected_threshold**. Preprocessing scales `Time`/`Amount`; "
+                "`V1`–`V28` pass through. Inference reuses `ModelService`."
+            )
+    with overview_cols[1]:
+        with st.container(border=True):
+            st.markdown("<div class='fg-section-kicker'>Privacy by construction</div>", unsafe_allow_html=True)
+            st.markdown("#### 🔐 PCA anonymization")
+            st.markdown(
+                "`V1`–`V28` are anonymized principal-component signals. The app does not "
+                "accept cardholder names, card numbers, secrets, or real banking details. "
+                "No real card data is read or stored."
+            )
+    with overview_cols[2]:
+        with st.container(border=True):
+            st.markdown("<div class='fg-section-kicker'>Academic scope</div>", unsafe_allow_html=True)
+            st.markdown("#### 🎓 Prototype boundary")
+            st.markdown(
+                "Educational research prototype; predictions can be wrong. **Not** for real "
+                "banking, payment authorization, or fraud decisions. No live payment "
+                "integration or regulatory compliance is claimed."
+            )
 
     st.markdown("#### Problem")
     st.markdown(
@@ -1234,7 +1709,7 @@ def render_about_tab(service: Any, features: list[str], threshold: float) -> Non
         "- **Backend (reused, unchanged):** FastAPI + Pydantic `app.schemas`, "
         "`app.services.model_service.ModelService`\n"
         "- **Original UI:** React + Vite + TypeScript + React Router + Recharts\n"
-        "- **This app:** Streamlit (+ optional Plotly); deployed on **Streamlit Community Cloud**"
+        "- **This app:** Streamlit + custom CSS; deployed on **Streamlit Community Cloud**"
     )
 
     st.markdown("#### Limitations")
@@ -1256,47 +1731,109 @@ def render_about_tab(service: Any, features: list[str], threshold: float) -> Non
 # Sidebar
 # --------------------------------------------------------------------------- #
 def render_sidebar(service: Any, features: list[str], threshold: float) -> None:
+    """Clean command-center sidebar; developer details are progressively disclosed."""
     with st.sidebar:
-        st.markdown("## 🛡️ FraudGuard AI")
-        st.caption("Academic prototype")
-        st.markdown(PROTOTYPE_BANNER)
-
-        st.markdown("---")
-        st.markdown("### Model")
-        st.markdown(f"**Name:** {getattr(service,'model_name','unknown')}")
-        st.markdown(f"**Version:** {getattr(service,'model_version','unknown')}")
-        meta = service.metadata or {}
-        if meta.get("trained_at"):
-            st.markdown(f"**Trained at:** `{meta['trained_at']}`")
-        st.markdown(f"**Model type:** {meta.get('model_name','Random Forest')}")
-        st.markdown("**Pipeline:** `pre` (RobustScaler Time/Amount + passthrough) → `clf`")
-        st.metric("Features", len(features))
-        st.metric("Decision threshold", threshold)
-        tgt = meta.get("target_mapping", TARGET_MAPPING_DEFAULT)
-        st.caption(f"Target mapping: 0={tgt.get('0','legitimate')} · 1={tgt.get('1','fraudulent')}")
-
-        # feature importance (reuse backend helper where available)
-        if hasattr(service, "feature_importance"):
-            try:
-                fi = service.feature_importance()
-            except Exception:  # noqa: BLE001
-                fi = {"available": False}
-            if fi.get("available"):
-                with st.expander("Feature importance"):
-                    fi_df = pd.DataFrame(fi["features"]).head(20)
-                    st.dataframe(fi_df, width="stretch", hide_index=True)
-                    st.caption(f"method: {fi.get('method')}")
-
-        st.markdown("---")
-        st.markdown("### Required input schema")
-        st.code("Time, V1..V28, Amount  (30 numeric features)", language="text")
-        st.caption("V1–V28 anonymized PCA. No cardholder data.")
-        st.markdown("---")
-        st.caption(
-            "Artifacts (read-only): `backend/artifacts/model_pipeline.joblib`, "
-            "`model_metadata.json`, `evaluation_metrics.json`. "
-            "`backend/ml/` + `reports/` intact."
+        st.markdown(
+            """
+            <div class="fg-brand">
+                <div class="fg-brand-mark">🛡️</div>
+                <div>
+                    <div class="fg-brand-title">FraudGuard AI</div>
+                    <div class="fg-brand-subtitle">AI SECURITY COMMAND CENTER</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
+
+        model_name = str(getattr(service, "model_name", "Random Forest"))
+        model_version = str(getattr(service, "model_version", "1.0.0"))
+        render_badge(f"{model_name} v{model_version}", "info")
+
+        meta = service.metadata or {}
+        active_threshold = float(threshold) if _is_finite(threshold) else 0.5
+        active_threshold = min(max(active_threshold, 0.0), 1.0)
+
+        st.markdown("---")
+        st.markdown("### Decision Threshold")
+        st.slider(
+            "Decision Threshold",
+            min_value=0.0,
+            max_value=1.0,
+            value=active_threshold,
+            step=0.01,
+            format="%.2f",
+            disabled=True,
+            key="active_decision_threshold_display",
+            help="Active saved model threshold. It is read-only in this interface.",
+            label_visibility="collapsed",
+        )
+        st.metric("Active threshold", f"{active_threshold:.2f}")
+        st.caption("Read-only · saved classification threshold unchanged.")
+
+        st.markdown(
+            "<div class='fg-prototype-note'>🛡️ <strong>Academic prototype</strong><br>"
+            "Not for real banking, payment authorization, or fraud decisions. "
+            "No real cardholder data.</div>",
+            unsafe_allow_html=True,
+        )
+
+        st.markdown("### Input snapshot")
+        st.caption(f"{len(features)} numeric features · Time, V1–V28, Amount")
+        st.caption("Anonymized PCA components only; no sensitive cardholder fields.")
+
+        with st.expander("Technical & Model Specs", expanded=False):
+            st.markdown("**Model**")
+            st.markdown(f"- **Name:** {model_name}")
+            st.markdown(f"- **Version:** {model_version}")
+            st.markdown(f"- **Model type:** {meta.get('model_name', model_name)}")
+            st.markdown(f"- **Features:** {len(features)}")
+            if meta.get("trained_at"):
+                st.markdown(f"- **Trained at:** `{meta['trained_at']}`")
+
+            st.markdown("**Pipeline**")
+            st.markdown(
+                "`pre` — RobustScaler on Time/Amount + passthrough on V1–V28  \n"
+                "→ `clf` classifier → `predict_proba[:, 1]` → saved `selected_threshold`."
+            )
+
+            st.markdown("**Target mapping**")
+            tgt = meta.get("target_mapping", TARGET_MAPPING_DEFAULT)
+            if not isinstance(tgt, dict):
+                tgt = TARGET_MAPPING_DEFAULT
+            st.markdown(
+                f"- `0` = {tgt.get('0', 'legitimate')}  \n"
+                f"- `1` = {tgt.get('1', 'fraudulent')}"
+            )
+
+            st.markdown("**Required input schema**")
+            st.code("Time, V1..V28, Amount  (30 numeric features)", language="text")
+
+            st.markdown("**Read-only artifacts**")
+            st.code(
+                "backend/artifacts/model_pipeline.joblib\n"
+                "backend/artifacts/model_metadata.json\n"
+                "backend/artifacts/evaluation_metrics.json\n"
+                "backend/artifacts/feature_selection.json",
+                language="text",
+            )
+
+            # Saved global feature-importance details (`feature_importances_`).
+            if hasattr(service, "feature_importance"):
+                try:
+                    fi = service.feature_importance()
+                except Exception:  # noqa: BLE001
+                    fi = {"available": False}
+                if isinstance(fi, dict) and fi.get("available"):
+                    st.markdown("**Feature-importance details**")
+                    fi_df = pd.DataFrame(fi.get("features", [])).head(20)
+                    st.dataframe(fi_df, width="stretch", hide_index=True)
+                    st.caption(f"method: {fi.get('method', 'model.feature_importances_')}")
+                    st.caption("Global saved model importance; not per-prediction attribution.")
+                else:
+                    st.caption("Feature-importance details are not available for this artifact.")
+
+            st.caption("`backend/ml/`, `backend/artifacts/`, `reports/`, and model logic are read-only.")
 
 
 # --------------------------------------------------------------------------- #
