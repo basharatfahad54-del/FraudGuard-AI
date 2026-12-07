@@ -28,9 +28,18 @@ threadpoolctl>=3.1.0
 
 # --- Validation (reuses backend.app.schemas.transaction) -------------
 pydantic==2.11.3
+pydantic-settings==2.9.1
+python-dotenv==1.1.0
+
+# --- Optional API hosting (for HF Gradio Space / Render / Railway) ---
+# Keeps Streamlit Cloud working while allowing the same repo to host the
+# FastAPI backend (mounted by root app.py for free Hugging Face Gradio Spaces).
+fastapi==0.115.12
+uvicorn==0.34.2
+python-multipart==0.0.20
 
 # NOTE: The Streamlit app renders saved PNG/CSV/JSON/Markdown reports;
 # it does not require matplotlib, seaborn, plotly, xgboost,
-# imbalanced-learn, jupyter, pytest, or fastapi at runtime. Those remain
+# imbalanced-learn, jupyter, or pytest at runtime. Those remain
 # training/dev-only. The shipped artifact is a scikit-learn RandomForest
 # + RobustScaler Pipeline. Package `scikit-learn` provides import `sklearn`.
